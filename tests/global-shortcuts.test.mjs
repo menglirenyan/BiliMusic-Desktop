@@ -169,13 +169,17 @@ test('event listener failures are visible instead of unhandled rejections', asyn
   assert.match(client.useGlobalShortcutStatus.getState().error, /无法接收/)
   stop()
 })
-test('global mode is a fresh opt-in, preserves local keys and rejects system conflicts', () => {
+test('global mode defaults on with empty bindings, preserves local keys and rejects system conflicts', () => {
   const saved = new Map([['bilimusic-global-shortcuts-v1', 'true']]),
     target = new EventTarget()
   Object.defineProperty(globalThis, 'navigator', {value: {userAgent: 'Windows NT 10.0'}, configurable: true})
   globalThis.localStorage = {getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value)}
   globalThis.window = target
   const {useShortcutStore} = instantiate(storeCode)
+  assert.equal(useShortcutStore.getState().globalEnabled, true)
+  assert.equal(useShortcutStore.getState().bindings.toggle, null)
+  assert.equal(useShortcutStore.getState().bindings.mute, null)
+  assert.equal(useShortcutStore.getState().setGlobalEnabled(false), undefined)
   assert.equal(useShortcutStore.getState().globalEnabled, false)
   assert.match(useShortcutStore.getState().setBinding('show', key('KeyB', {alt: true})), /先开启/)
   assert.equal(useShortcutStore.getState().setBinding('toggle', key('Enter')), undefined)
@@ -216,6 +220,7 @@ test('macOS migrates missing show without discarding existing bindings and allow
   useShortcutStore.getState().setBinding('toggle', key('Enter', {ctrl: false, meta: true}))
   useShortcutStore.getState().setBinding('next', key('NumpadEnter', {ctrl: false, meta: true}))
   assert.equal(useShortcutStore.getState().setGlobalEnabled(true), undefined)
+  assert.equal(useShortcutStore.getState().setBinding('show', key('KeyQ', {alt: true})), undefined)
   assert.match(useShortcutStore.getState().setBinding('previous', key('KeyQ', {alt: true})), /打开窗口/)
   const map = {...useShortcutStore.getState().bindings, previous: key('KeyQ', {alt: true})}
   delete map.show

@@ -1,0 +1,27 @@
+{
+  "id": "netease-red",
+  "name": "网易云红",
+  "description": "仿网易云音乐 3.0 经典红白与暗夜红配色主题",
+  "modes": {
+    "light": {
+      "accent": "#ec4141",
+      "accentForeground": "#ffffff",
+      "base": "#ffffff",
+      "panel": "#f7f7f9",
+      "panelRaised": "#efeff3",
+      "ink": "#1f2329",
+      "muted": "#7b8088",
+      "line": "rgba(31, 35, 41, 0.08)"
+    },
+    "dark": {
+      "accent": "#ec4141",
+      "accentForeground": "#ffffff",
+      "base": "#151517",
+      "panel": "#1c1c1e",
+      "panelRaised": "#262629",
+      "ink": "#f2f2f7",
+      "muted": "#8e8e93",
+      "line": "rgba(255, 255, 255, 0.08)"
+    }
+  }
+}

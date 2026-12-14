@@ -10,6 +10,8 @@ import {FloatingLyricsWindow} from './features/lyrics/FloatingLyricsWindow'
 import {installAuxiliaryIconTheme} from './services/extensionIconTheme'
 import {installTextScale} from './services/textScale'
 import {installListDivider} from './services/listDivider'
+import {installPlayerLayout} from './extensions/player-layouts/store'
+import './extensions/player-layouts/netease.css'
 import {installMainWindowRuntime} from './app/mainWindowRuntime'
 import {StrictMode, useEffect} from 'react'
 import {installStartupDiagnostics} from './services/diagnostics'
@@ -64,6 +66,8 @@ function DiagnosticBoot() {
 }
 const stopTextScale = installTextScale()
 import.meta.hot?.dispose(stopTextScale)
+const stopPlayerLayout = installPlayerLayout()
+import.meta.hot?.dispose(stopPlayerLayout)
 const stopRuntime = floating || tray ? installAccountQueryScope(queryClient) : installMainWindowRuntime(queryClient)
 const stopAuxiliaryIcons = floating || tray ? installAuxiliaryIconTheme() : undefined
 if (stopAuxiliaryIcons) import.meta.hot?.dispose(stopAuxiliaryIcons)

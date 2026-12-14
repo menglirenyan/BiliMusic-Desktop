@@ -14,7 +14,7 @@ const playbackControl = 'audio, video, [data-playback-toggle]'
 const combobox = '[role="combobox"]'
 const formControl = `input, textarea, select, ${combobox}`
 const stateControl = '[role="switch"], [role="checkbox"], [role="radio"], [role="combobox"], [role="listbox"], [role="option"], [role="slider"], [role="tab"], [role="textbox"], [role="searchbox"]'
-const discreteActions = new Set<ShortcutAction>(['show', 'toggle', 'next', 'previous', 'refreshSync'])
+const discreteActions = new Set<ShortcutAction>(['show', 'toggle', 'next', 'previous', 'mute', 'refreshSync'])
 const interactiveControl = `${pointerAction}, ${stateControl}, [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]`
 const menu = '[role="menu"], [role="menubar"]'
 const shortcutEditor = '[data-shortcut-editor]'
@@ -103,6 +103,7 @@ export function installWindowShortcuts() {
     else if (shortcut === 'next') void state.next()
     else if (shortcut === 'previous') void state.previous()
     else if (shortcut === 'seekBack' || shortcut === 'seekForward') state.seek(state.progressSeconds + (shortcut === 'seekBack' ? -10 : 10))
+    else if (shortcut === 'mute') state.toggleMute()
     else state.setVolume(Math.max(0, Math.min(1, state.volume + (shortcut === 'volumeUp' ? 0.05 : -0.05))))
     return true
   }

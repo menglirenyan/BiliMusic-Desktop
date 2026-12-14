@@ -96,6 +96,9 @@ import {SidebarResizeHandle} from '../shared/SidebarResizeHandle'
 import {QueueResizeHandle} from '../shared/QueueResizeHandle'
 import {MiniPlayer} from '../features/player/MiniPlayer'
 import {DockVolume} from '../features/player/DockVolume'
+import {DockFloatingLyricsButton} from '../extensions/player-layouts/DockFloatingLyricsButton'
+import {getPlayerLayout} from '../extensions/player-layouts/registry'
+import {usePlayerLayoutStore} from '../extensions/player-layouts/store'
 import {DesktopTitleBar} from '../shared/DesktopTitleBar'
 import {desktopChrome} from '../services/desktopWindow'
 import {getMiniPlayerMode, miniPlayerSupported, setMiniPlayerMode} from '../services/immersiveWindow'
@@ -873,13 +876,25 @@ export function App() {
       </button>
     </div>
   )
+  const playerLayoutId = usePlayerLayoutStore(state => state.layout)
+  const playerLayout = isMobile ? getPlayerLayout('default') : getPlayerLayout(playerLayoutId)
+  const queueLength = usePlayerStore(state => state.queue.length)
   const renderDock = (expanded = false, immersiveDesktop = false) => {
     const detailDock = expanded || immersiveDesktop || (isMobile && !compactPlayer && lyricsOpen)
     const browseDock = !expanded && !immersiveDesktop
     const phoneChapters = detailDock && isMobile && !tabletPlayer && chapters.items.length > 0
+    const queueButton = (
+      <button ref={(isMobile ? !compactPlayer || expanded === lyricsOpen : immersiveDesktop === desktopLyrics) ? queueTrigger : undefined} className={queueOpen ? 'queue-control active' : 'queue-control'} aria-label="播放队列" aria-expanded={queueOpen} onClick={toggleQueue}>
+        <ThemeControlIcon slot="queue">
+          <ListMusic size={18} />
+        </ThemeControlIcon>
+        {playerLayout.showQueueCount && queueLength > 0 && <span className="dock-queue-count">{queueLength}</span>}
+      </button>
+    )
     return (
       <footer
         className="player-dock"
+        data-player-layout={playerLayout.id}
         data-mini-dock={(compactPlayer && !expanded) || undefined}
         data-tablet-lyrics-dock={(expanded && tabletPlayer) || undefined}
         data-dock-crossfade={(browseDock && (!isMobile || tabletPlayer)) || undefined}
@@ -928,18 +943,16 @@ export function App() {
                 <SkipForward size={19} fill="currentColor" />
               </ThemeControlIcon>
             </button>
-            <button ref={(isMobile ? !compactPlayer || expanded === lyricsOpen : immersiveDesktop === desktopLyrics) ? queueTrigger : undefined} className={queueOpen ? 'queue-control active' : 'queue-control'} aria-label="播放队列" aria-expanded={queueOpen} onClick={toggleQueue}>
-              <ThemeControlIcon slot="queue">
-                <ListMusic size={18} />
-              </ThemeControlIcon>
-            </button>
+            {playerLayout.queuePlacement === 'center' && queueButton}
           </div>
           <PlayerProgress chapters={detailDock ? chapters.items : undefined} endControl={phoneChapters ? <ChapterTrigger model={chapters} variant="time" /> : undefined} />
         </div>
         {!expanded && (
           <div className="dock-tools">
             {(isMobile || immersiveDesktop) && <div id="lyrics-dock-actions" className="lyrics-dock-actions" inert={wideTabletDock && !lyricsOpen} />}
+            {playerLayout.showDesktopLyricsToggle && <DockFloatingLyricsButton />}
             <DockVolume />
+            {playerLayout.queuePlacement === 'right' && queueButton}
             {!isMobile && current && <ExtensionCommands placement="player.toolbar" getSelection={() => ({tracks: [current]})} />}
           </div>
         )}

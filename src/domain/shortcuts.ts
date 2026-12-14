@@ -7,6 +7,7 @@ export const shortcutActions = [
   {id: 'seekForward', label: '快进 10 秒'},
   {id: 'volumeUp', label: '增大音量'},
   {id: 'volumeDown', label: '减小音量'},
+  {id: 'mute', label: '静音 / 取消静音'},
   {id: 'listSearch', label: '查找列表中的音乐'},
   {id: 'refreshSync', label: '刷新并同步'}
 ] as const
@@ -58,8 +59,24 @@ export function defaultShortcuts(mac = false): ShortcutBindings {
     seekForward: key('ArrowRight', false, true),
     volumeUp: key('ArrowUp', true),
     volumeDown: key('ArrowDown', true),
+    mute: null,
     listSearch: key('KeyF', true),
     refreshSync: key('F5')
+  }
+}
+export function emptyShortcuts(): ShortcutBindings {
+  return {
+    show: null,
+    toggle: null,
+    previous: null,
+    next: null,
+    seekBack: null,
+    seekForward: null,
+    volumeUp: null,
+    volumeDown: null,
+    mute: null,
+    listSearch: null,
+    refreshSync: null
   }
 }
 export function shortcutFromEvent(event: KeyEvent): Shortcut | undefined {
@@ -77,7 +94,7 @@ export function resolveMouseShortcut(event: MouseShortcutEvent, bindings: Shortc
   const key = shortcutFromMouseEvent(event)
   return shortcutActions.find(item => sameShortcut(bindings[item.id], key))?.id
 }
-const globalActions = new Set<ShortcutAction>(['show', 'toggle', 'previous', 'next', 'seekBack', 'seekForward', 'volumeUp', 'volumeDown'])
+const globalActions = new Set<ShortcutAction>(['show', 'toggle', 'previous', 'next', 'seekBack', 'seekForward', 'volumeUp', 'volumeDown', 'mute'])
 export function globalShortcutBinding(action: ShortcutAction, key: Shortcut | null) {
   if (!key || !globalActions.has(action) || key.code === 'Space' || key.code.startsWith('Mouse')) return
   if (!key.ctrl && !key.alt && !key.shift && !key.meta && !/^F(?:[1-9]|1[0-2])$/.test(key.code)) return

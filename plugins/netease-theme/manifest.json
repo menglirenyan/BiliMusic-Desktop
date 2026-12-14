@@ -1,0 +1,20 @@
+{
+  "format": "bmplugin/1",
+  "hostApiVersion": 2,
+  "id": "local.netease-theme",
+  "name": "网易云经典配色",
+  "version": "1.0.0",
+  "minAppVersion": "0.6.0",
+  "platforms": ["windows", "macos", "linux"],
+  "entry": null,
+  "permissions": [],
+  "contributes": {
+    "themes": [
+      {
+        "id": "netease-red",
+        "title": "网易云红",
+        "entry": "themes/netease-red.json"
+      }
+    ]
+  }
+}

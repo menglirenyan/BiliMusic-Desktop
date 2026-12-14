@@ -5,16 +5,20 @@ import {inDesktopShell, commandErrorMessage} from '../../services/desktopApi'
 import {isMobile} from '../../services/platform'
 
 export function WindowCloseSettings() {
-  const [enabled, setEnabled] = useState(false),
+  const [enabled, setEnabled] = useState(true),
+    [startMinimized, setStartMinimized] = useState(false),
     [busy, setBusy] = useState(true),
     [error, setError] = useState('')
   const available = inDesktopShell && !isMobile && /Windows/i.test(navigator.userAgent)
   useEffect(() => {
-    if (available)
-      void invoke<boolean>('window_close_to_tray')
-        .then(setEnabled)
-        .catch(e => setError(commandErrorMessage(e)))
-        .finally(() => setBusy(false))
+    if (!available) return
+    void Promise.all([invoke<boolean>('window_close_to_tray'), invoke<boolean>('window_start_minimized')])
+      .then(([closeToTray, silentStart]) => {
+        setEnabled(closeToTray)
+        setStartMinimized(silentStart)
+      })
+      .catch(e => setError(commandErrorMessage(e)))
+      .finally(() => setBusy(false))
   }, [available])
   if (!available) return null
   const toggle = async () => {
@@ -22,6 +26,17 @@ export function WindowCloseSettings() {
     setError('')
     try {
       setEnabled(await invoke<boolean>('window_close_to_tray', {enabled: !enabled}))
+    } catch (e) {
+      setError(commandErrorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const toggleStartMinimized = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      setStartMinimized(await invoke<boolean>('window_start_minimized', {enabled: !startMinimized}))
     } catch (e) {
       setError(commandErrorMessage(e))
     } finally {
@@ -36,9 +51,21 @@ export function WindowCloseSettings() {
         </div>
         <div>
           <strong id="close-to-tray-label">关闭时最小化到托盘</strong>
-          <small>关闭窗口后继续播放，可从托盘重新打开</small>
+          <small>关闭窗口后继续在后台播放，可从系统托盘重新打开</small>
         </div>
         <button type="button" className="auto-resume-switch" role="switch" aria-labelledby="close-to-tray-label" aria-checked={enabled} disabled={busy} onClick={() => void toggle()}>
+          <span aria-hidden="true" />
+        </button>
+      </div>
+      <div className="settings-card">
+        <div className="settings-icon">
+          <PanelBottomClose />
+        </div>
+        <div>
+          <strong id="start-minimized-label">启动时静默最小化到托盘</strong>
+          <small>开机自启或启动应用时不弹出主窗口，直接常驻系统托盘（也支持 --minimized 参数）</small>
+        </div>
+        <button type="button" className="auto-resume-switch" role="switch" aria-labelledby="start-minimized-label" aria-checked={startMinimized} disabled={busy} onClick={() => void toggleStartMinimized()}>
           <span aria-hidden="true" />
         </button>
       </div>

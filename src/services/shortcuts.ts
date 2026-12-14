@@ -1,5 +1,5 @@
 import {create} from 'zustand'
-import {defaultShortcuts, globalShortcutConflict, readShortcuts, shortcutActions, shortcutProblem, type Shortcut, type ShortcutAction, type ShortcutBindings} from '../domain/shortcuts'
+import {defaultShortcuts, emptyShortcuts, globalShortcutConflict, readShortcuts, shortcutActions, shortcutProblem, type Shortcut, type ShortcutAction, type ShortcutBindings} from '../domain/shortcuts'
 export const shortcutMac = /Macintosh|Mac OS X/i.test(navigator.userAgent)
 export const shortcutWindows = /Windows/i.test(navigator.userAgent)
 export const shortcutDesktop = shortcutMac || shortcutWindows
@@ -11,14 +11,17 @@ const globalKey = 'bilimusic-global-shortcuts-v2'
 const spaceInterceptKey = 'bilimusic-space-intercept-v1'
 function initial() {
   try {
-    return readShortcuts(localStorage.getItem(storageKey), shortcutMac, shortcutDesktop)
+    const raw = localStorage.getItem(storageKey)
+    if (!raw) return emptyShortcuts()
+    return readShortcuts(raw, shortcutMac, shortcutDesktop)
   } catch {
-    return defaultShortcuts(shortcutMac)
+    return emptyShortcuts()
   }
 }
 function initialGlobal() {
   try {
-    return shortcutDesktop && localStorage.getItem(globalKey) === 'true'
+    const stored = localStorage.getItem(globalKey)
+    return shortcutDesktop && (stored === null || stored === 'true')
   } catch {
     return false
   }

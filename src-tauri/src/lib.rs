@@ -198,6 +198,8 @@ pub fn run() {
             tray_player::initialize(app.handle()).inspect_err(|_| {
                 diagnostics.startup_step(Step::NativeReady, Outcome::Failed);
             })?;
+            #[cfg(desktop)]
+            window_lifecycle::apply_startup_visibility(app.handle());
             diagnostics.startup_step(Step::NativeReady, Outcome::Succeeded);
             diagnostics.startup_step(Step::WebviewReady, Outcome::Started);
             #[cfg(target_os = "windows")]
@@ -557,6 +559,7 @@ pub fn run() {
             #[cfg(any(target_os = "android", target_os = "ios", target_env = "ohos"))]
             interface::downloads::mobile_export_download,
             window_lifecycle::window_close_to_tray,
+            window_lifecycle::window_start_minimized,
             interface::downloads::downloads_list,
             interface::downloads::download_remove_many,
             interface::downloads::download_track_v2,

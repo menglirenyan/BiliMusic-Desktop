@@ -1,5 +1,6 @@
 import {SongRecognitionSettings} from './SongRecognitionSettings'
 import {ThemeSettings} from './ThemeSettings'
+import {PlayerLayoutSettings} from '../../extensions/player-layouts/PlayerLayoutSettings'
 import {TextSizeSettings} from './TextSizeSettings'
 import {WidgetSettings} from './WidgetSettings'
 import {ListDividerSettings} from './ListDividerSettings'
@@ -72,6 +73,7 @@ export function SettingsView({embedded = false, onOpenExtensions, onOpenPluginSe
         <h3 id="settings-appearance">外观</h3>
         <div className="settings-group-body" data-material-role="surface" data-surface="group">
           <ThemeSettings />
+          {!isMobile && <PlayerLayoutSettings />}
           <TextSizeSettings />
           {isAndroid && <WidgetSettings />}
           <ListDividerSettings />

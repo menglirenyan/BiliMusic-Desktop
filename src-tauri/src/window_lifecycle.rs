@@ -26,7 +26,44 @@ pub fn window_close_to_tray(app: tauri::AppHandle, enabled: Option<bool>) -> Res
     Ok(store
         .get("closeToTray")
         .and_then(|v| v.as_bool())
+        .unwrap_or(true))
+}
+
+#[tauri::command]
+#[cfg_attr(all(test, desktop), specta::specta)]
+pub fn window_start_minimized(app: tauri::AppHandle, enabled: Option<bool>) -> Result<bool, String> {
+    let store = app.store("settings.json").map_err(|e| e.to_string())?;
+    if let Some(enabled) = enabled {
+        store.set("startMinimizedToTray", serde_json::json!(enabled));
+        store.save().map_err(|e| e.to_string())?;
+    }
+    Ok(store
+        .get("startMinimizedToTray")
+        .and_then(|v| v.as_bool())
         .unwrap_or(false))
+}
+
+#[cfg(any(desktop, test))]
+fn should_start_minimized<I, S>(args: I, setting_enabled: bool) -> bool
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    setting_enabled
+        || args
+            .into_iter()
+            .any(|arg| matches!(arg.as_ref(), "--minimized" | "--silent" | "--tray"))
+}
+
+#[cfg(desktop)]
+pub fn apply_startup_visibility(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    let setting = window_start_minimized(app.clone(), None).unwrap_or(false);
+    if should_start_minimized(std::env::args().skip(1), setting) {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.hide();
+        }
+    }
 }
 
 #[cfg(desktop)]
@@ -37,7 +74,7 @@ pub fn close_main(window: &tauri::Window) {
     let _ = app.save_window_state(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED);
     let hide = close_action(
         cfg!(target_os = "macos"),
-        window_close_to_tray(app.clone(), None).unwrap_or(false),
+        window_close_to_tray(app.clone(), None).unwrap_or(true),
     );
     if hide == CloseAction::Hide {
         let _ = window.hide();
@@ -83,5 +120,15 @@ mod tests {
         assert_eq!(close_action(false, true), CloseAction::Hide);
         assert_eq!(close_action(true, false), CloseAction::Hide);
         assert_eq!(close_action(true, true), CloseAction::Hide);
+    }
+
+    #[test]
+    fn silent_startup_respects_setting_and_cli_flags() {
+        assert!(!should_start_minimized(Vec::<&str>::new(), false));
+        assert!(should_start_minimized(Vec::<&str>::new(), true));
+        assert!(should_start_minimized(["--minimized"], false));
+        assert!(should_start_minimized(["--silent"], false));
+        assert!(should_start_minimized(["--tray"], false));
+        assert!(!should_start_minimized(["--other"], false));
     }
 }

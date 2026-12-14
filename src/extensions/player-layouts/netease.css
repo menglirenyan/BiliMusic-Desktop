@@ -1,0 +1,211 @@
+/* NetEase Cloud Music PC 3.0 PlayerBar Layout & Color Presets
+ * Scoped strictly via :root[data-player-layout="netease"] and
+ * :root[data-player-color-preset="netease-red" | "netease-dark"].
+ */
+
+.player-layout-settings {
+  display: grid;
+  gap: 14px;
+}
+
+.player-layout-group {
+  display: grid;
+  gap: 8px;
+}
+
+.player-layout-group-label {
+  color: var(--muted);
+  font-size: var(--text-11);
+  font-weight: 600;
+}
+
+/* === NetEase 3.0 Bottom Player Dock Layout === */
+:root[data-player-layout="netease"] .player-dock {
+  grid-template-columns: minmax(220px, 1fr) minmax(380px, 1.65fr) minmax(220px, 1fr);
+  gap: 16px;
+  padding: 0 22px;
+}
+
+:root[data-player-layout="netease"] .dock-track-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+:root[data-player-layout="netease"] .dock-cover {
+  flex: 0 0 48px;
+  height: 48px;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  transition: transform 160ms ease, filter 160ms ease;
+}
+
+:root[data-player-layout="netease"] .dock-track:not(:disabled):hover .dock-cover {
+  filter: brightness(0.84);
+  transform: scale(1.03);
+}
+
+:root[data-player-layout="netease"] .dock-track strong {
+  font-size: var(--text-13-5);
+  font-weight: 600;
+}
+
+:root[data-player-layout="netease"] .dock-track small {
+  font-size: var(--text-11-5);
+}
+
+:root[data-player-layout="netease"] .dock-heart {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  transition: color 140ms ease, transform 140ms ease, background 140ms ease;
+}
+
+:root[data-player-layout="netease"] .dock-heart:hover {
+  background: rgba(236, 65, 65, 0.12);
+}
+
+:root[data-player-layout="netease"] .dock-heart.liked {
+  color: #ec4141;
+}
+
+/* Center: 4 core playback controls on top, slim progress bar underneath */
+:root[data-player-layout="netease"] .dock-center {
+  display: grid;
+  gap: 4px;
+  padding-top: 2px;
+}
+
+:root[data-player-layout="netease"] .dock-controls {
+  gap: 20px;
+}
+
+:root[data-player-layout="netease"] .dock-controls button:not(.play-toggle) {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+:root[data-player-layout="netease"] .dock-controls button:not(.play-toggle):hover {
+  background: var(--line);
+}
+
+:root[data-player-layout="netease"] .dock-controls .play-toggle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  box-shadow: 0 4px 14px var(--netease-accent-glow, rgba(81, 219, 234, 0.28));
+}
+
+:root[data-player-layout="netease"] .dock-controls .play-toggle:hover {
+  transform: scale(1.07);
+  box-shadow: 0 6px 18px var(--netease-accent-glow-strong, rgba(81, 219, 234, 0.38));
+}
+
+:root[data-player-layout="netease"] .progress {
+  grid-template-columns: 36px 1fr 36px;
+  gap: 10px;
+}
+
+/* Right tools: Lyrics ("词"), Volume, Queue with badge, Extensions */
+:root[data-player-layout="netease"] .dock-tools {
+  gap: 10px;
+}
+
+:root[data-player-layout="netease"] .dock-lyrics-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-13);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
+}
+
+:root[data-player-layout="netease"] .dock-lyrics-toggle:hover {
+  color: var(--ink);
+  background: var(--line);
+}
+
+:root[data-player-layout="netease"] .dock-lyrics-toggle.active {
+  color: var(--netease-accent, var(--cyan));
+  border-color: var(--netease-accent-border, rgba(81, 219, 234, 0.4));
+  background: var(--netease-accent-soft, rgba(81, 219, 234, 0.12));
+}
+
+:root[data-player-layout="netease"] .dock-tools .queue-control {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 14px;
+  color: var(--muted);
+  transition: color 140ms ease, background 140ms ease;
+}
+
+:root[data-player-layout="netease"] .dock-tools .queue-control:hover {
+  color: var(--ink);
+  background: var(--line);
+}
+
+:root[data-player-layout="netease"] .dock-tools .queue-control.active {
+  color: var(--netease-accent, var(--cyan));
+  background: var(--netease-accent-soft, rgba(81, 219, 234, 0.14));
+}
+
+:root[data-player-layout="netease"] .dock-queue-count {
+  font-size: var(--text-11);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* === Color Presets === */
+:root[data-player-color-preset="netease-red"] {
+  --netease-accent: #ec4141;
+  --netease-accent-soft: rgba(236, 65, 65, 0.12);
+  --netease-accent-border: rgba(236, 65, 65, 0.45);
+  --netease-accent-glow: rgba(236, 65, 65, 0.34);
+  --netease-accent-glow-strong: rgba(236, 65, 65, 0.46);
+}
+
+:root[data-player-color-preset="netease-red"] .player-dock {
+  --cyan: #ec4141;
+}
+
+:root[data-player-color-preset="netease-red"] .dock-controls .play-toggle {
+  background: #ec4141;
+  color: #ffffff;
+}
+
+:root[data-player-color-preset="netease-dark"] {
+  --netease-accent: #ec4141;
+  --netease-accent-soft: rgba(236, 65, 65, 0.14);
+  --netease-accent-border: rgba(236, 65, 65, 0.45);
+  --netease-accent-glow: rgba(236, 65, 65, 0.34);
+  --netease-accent-glow-strong: rgba(236, 65, 65, 0.46);
+}
+
+:root[data-player-color-preset="netease-dark"] .player-dock {
+  --dock-fill: rgba(28, 28, 30, 0.96);
+  --dock-divider: rgba(255, 255, 255, 0.08);
+  --cyan: #ec4141;
+  color: #f2f2f7;
+}
+
+:root[data-player-color-preset="netease-dark"] .dock-controls .play-toggle {
+  background: #ec4141;
+  color: #ffffff;
+}
