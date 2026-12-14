@@ -179,12 +179,13 @@ function isStoredShortcut(value: unknown): value is StoredShortcut {
   const key = value as Record<string, unknown>
   return typeof key.code === 'string' && isAllowedCode(key.code) && ['ctrl', 'meta', 'alt', 'shift'].every(field => typeof key[field] === 'boolean')
 }
-export function readShortcuts(raw: string | null, mac = false, desktop = false): ShortcutBindings {
+export function readShortcuts(raw: string | null, mac = false, desktop = false, fallback?: ShortcutBindings): ShortcutBindings {
   const defaults = defaultShortcuts(mac)
-  if (!raw) return defaults
+  const safeFallback = fallback ?? defaults
+  if (!raw) return safeFallback
   try {
     const value: unknown = JSON.parse(raw)
-    if (!isStoredShortcutStore(value)) return defaults
+    if (!isStoredShortcutStore(value)) return safeFallback
     const next = {...defaults}
     for (const {id} of shortcutActions) {
       const key = value.bindings[id]
@@ -197,10 +198,10 @@ export function readShortcuts(raw: string | null, mac = false, desktop = false):
     if (value.bindings.show === undefined && shortcutActions.some(({id}) => id !== 'show' && sameShortcut(next[id], next.show))) next.show = null
     if (value.bindings.refreshSync === undefined && shortcutActions.some(({id}) => id !== 'refreshSync' && sameShortcut(next[id], next.refreshSync))) next.refreshSync = null
     // Reject corrupt or conflicting saved maps as a whole, so no action is silently shadowed.
-    if (shortcutActions.some(({id}) => next[id] && shortcutProblem(next[id], next, id, desktop))) return defaults
+    if (shortcutActions.some(({id}) => next[id] && shortcutProblem(next[id], next, id, desktop))) return safeFallback
     return next
   } catch {
-    return defaults
+    return safeFallback
   }
 }
 // Kept as the default mapping for callers that do not have desktop preferences.

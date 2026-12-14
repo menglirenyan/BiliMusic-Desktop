@@ -169,17 +169,13 @@ test('event listener failures are visible instead of unhandled rejections', asyn
   assert.match(client.useGlobalShortcutStatus.getState().error, /无法接收/)
   stop()
 })
-test('global mode defaults on with empty bindings, preserves local keys and rejects system conflicts', () => {
+test('global mode is a fresh opt-in for legacy users, preserves local keys and rejects system conflicts', () => {
   const saved = new Map([['bilimusic-global-shortcuts-v1', 'true']]),
     target = new EventTarget()
   Object.defineProperty(globalThis, 'navigator', {value: {userAgent: 'Windows NT 10.0'}, configurable: true})
   globalThis.localStorage = {getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value)}
   globalThis.window = target
   const {useShortcutStore} = instantiate(storeCode)
-  assert.equal(useShortcutStore.getState().globalEnabled, true)
-  assert.equal(useShortcutStore.getState().bindings.toggle, null)
-  assert.equal(useShortcutStore.getState().bindings.mute, null)
-  assert.equal(useShortcutStore.getState().setGlobalEnabled(false), undefined)
   assert.equal(useShortcutStore.getState().globalEnabled, false)
   assert.match(useShortcutStore.getState().setBinding('show', key('KeyB', {alt: true})), /先开启/)
   assert.equal(useShortcutStore.getState().setBinding('toggle', key('Enter')), undefined)
@@ -192,6 +188,48 @@ test('global mode defaults on with empty bindings, preserves local keys and reje
   assert.match(useShortcutStore.getState().setBinding('next', key('NumpadEnter')), /冲突/)
   assert.equal(saved.get('bilimusic-global-shortcuts-v2'), 'true')
   assert.equal(instantiate(storeCode).useShortcutStore.getState().globalEnabled, true)
+})
+test('shortcut migration distinguishes fresh install, legacy upgrade, corrupt JSON and reset', () => {
+  const makeStore = initialEntries => {
+    const saved = new Map(initialEntries),
+      target = new EventTarget()
+    Object.defineProperty(globalThis, 'navigator', {value: {userAgent: 'Windows NT 10.0'}, configurable: true})
+    globalThis.localStorage = {getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value)}
+    globalThis.window = target
+    return {saved, store: instantiate(storeCode).useShortcutStore}
+  }
+  // 1. Fresh install: global on, all bindings empty, persists migration marker
+  const fresh = makeStore([])
+  assert.equal(fresh.store.getState().globalEnabled, true)
+  assert.ok(Object.values(fresh.store.getState().bindings).every(v => v === null))
+  assert.equal(fresh.saved.get('bilimusic-shortcuts-migration-v1'), '1')
+  // Recording a binding and restarting keeps both the binding and globalEnabled=true
+  assert.equal(fresh.store.getState().setBinding('mute', key('KeyM', {alt: true})), undefined)
+  const restarted = makeStore(fresh.saved)
+  assert.equal(restarted.store.getState().globalEnabled, true)
+  assert.equal(restarted.store.getState().bindings.mute?.code, 'KeyM')
+  // Reset clears back to empty bindings
+  assert.equal(restarted.store.getState().reset(), undefined)
+  assert.ok(Object.values(restarted.store.getState().bindings).every(v => v === null))
+
+  // 2. Legacy user with existing bindings and no v2 key: keeps bindings, global stays OFF
+  const legacyBindings = JSON.stringify({version: 1, bindings: {next: key('ArrowRight')}})
+  const legacy = makeStore([['bilimusic-shortcuts-v1', legacyBindings]])
+  assert.equal(legacy.store.getState().globalEnabled, false)
+  assert.equal(legacy.store.getState().bindings.next?.code, 'ArrowRight')
+
+  // 3. Legacy user who explicitly disabled v1: stays OFF
+  const legacyOff = makeStore([['bilimusic-global-shortcuts-v1', 'false']])
+  assert.equal(legacyOff.store.getState().globalEnabled, false)
+
+  // 4. Explicit v2 off: stays OFF
+  const v2Off = makeStore([['bilimusic-global-shortcuts-v2', 'false']])
+  assert.equal(v2Off.store.getState().globalEnabled, false)
+
+  // 5. Corrupt JSON: falls back to empty bindings and keeps global OFF
+  const corrupt = makeStore([['bilimusic-shortcuts-v1', '{broken-json']])
+  assert.equal(corrupt.store.getState().globalEnabled, false)
+  assert.ok(Object.values(corrupt.store.getState().bindings).every(v => v === null))
 })
 test('Space interception is on by default, persists its opt-out and follows storage changes', () => {
   const saved = new Map(),
