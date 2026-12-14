@@ -102,6 +102,7 @@ pub fn replace_for(
                 | "seekForward"
                 | "volumeUp"
                 | "volumeDown"
+                | "mute"
         ) || binding.code == "Space"
             || (modifiers == 0
                 && !binding
@@ -117,7 +118,7 @@ pub fn replace_for(
             let id = active.len() as i32 + 1;
             let no_repeat = if matches!(
                 binding.action.as_str(),
-                "show" | "toggle" | "previous" | "next"
+                "show" | "toggle" | "previous" | "next" | "mute"
             ) {
                 0x4000
             } else {
@@ -446,6 +447,19 @@ mod tests {
             let (_, result) = replace_for(&[show, next], &mut os, platform);
             assert_eq!(result.registered, ["show"]);
             assert_eq!(result.errors[0].action, "next");
+        }
+    }
+    #[test]
+    fn mute_registers_with_no_repeat_on_both_platforms() {
+        for platform in [Platform::Windows, Platform::Mac] {
+            let mut os = Fake::default();
+            let mut mute = binding("mute", "KeyM");
+            mute.alt = true;
+            let (active, result) = replace_for(&[mute], &mut os, platform);
+            assert!(result.errors.is_empty());
+            assert_eq!(result.registered, ["mute"]);
+            assert_eq!(active[&1].action, "mute");
+            assert_ne!(os.registered[0].1 & 0x4000, 0);
         }
     }
 }
