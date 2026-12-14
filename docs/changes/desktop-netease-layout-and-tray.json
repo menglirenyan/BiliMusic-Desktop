@@ -1,6 +1,6 @@
 {
   "kind": "added",
-  "platforms": ["windows", "macos", "linux"],
+  "platforms": ["windows", "windows-arm64", "mac", "mac-intel", "linux-x64-appimage", "linux-x64-deb"],
   "summary": "桌面端新增可插拔网易云 3.0 播放栏布局与配色预设、静音全局快捷键、防闪窗静默进托盘及 Windows 开机自启开关。",
   "detail": "新增声明式播放栏槽位注册表与网易云 3.0 布局/红黑配色预设；补齐 Rust 与前端全局静音快捷键及显式配置迁移；主窗口默认隐藏按需显示并支持托盘不可用兜底，Windows 端提供可选开机自启与卸载清理。"
 }
