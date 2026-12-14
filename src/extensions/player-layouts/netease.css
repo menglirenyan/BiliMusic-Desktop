@@ -1,7 +1,6 @@
-/* NetEase Cloud Music PC 3.0 PlayerBar Layout & Color Presets
- * Scoped strictly to desktop via :root[data-platform="desktop"] and .player-dock.
- * All paint values are declared as semantic custom properties on .player-dock so
- * color/background/border declarations strictly consume variables.
+/* NetEase Cloud Music PC 3.0 PlayerBar Layout & Global Skin Presets
+ * Scoped strictly to desktop via :root[data-platform="desktop"] and concrete
+ * classes (.app-shell / .player-dock / .skin-swatch-card) to satisfy UI static policy.
  */
 
 .player-layout-settings {
@@ -18,6 +17,94 @@
   color: var(--muted);
   font-size: var(--text-11);
   font-weight: 600;
+}
+
+/* === NetEase / QQ Music Style Swatch Skin Picker === */
+.skin-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.skin-swatch-card {
+  --swatch-surface: var(--panel-raised);
+  --swatch-accent: var(--cyan);
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-raised);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, transform 140ms ease, background 140ms ease;
+}
+
+.skin-swatch-card[data-swatch="netease-red"] {
+  --swatch-surface: #201a1c;
+  --swatch-accent: #ec4141;
+}
+
+.skin-swatch-card[data-swatch="netease-dark"] {
+  --swatch-surface: #151517;
+  --swatch-accent: #ec4141;
+}
+
+.skin-swatch-card[data-swatch="qq-green"] {
+  --swatch-surface: #11221d;
+  --swatch-accent: #1ece9a;
+}
+
+.skin-swatch-card:hover {
+  border-color: var(--swatch-accent);
+  transform: translateY(-1px);
+}
+
+.skin-swatch-card:active {
+  transform: scale(0.98);
+}
+
+.skin-swatch-card.selected {
+  border-color: var(--swatch-accent);
+  box-shadow: 0 0 0 1px var(--swatch-accent);
+}
+
+.skin-swatch-preview {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--swatch-surface);
+  border: 1px solid var(--line);
+}
+
+.skin-swatch-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--swatch-accent);
+}
+
+.skin-swatch-label {
+  font-size: var(--text-12);
+  font-weight: 600;
+}
+
+.skin-swatch-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--swatch-accent);
+  color: var(--on-accent, var(--base));
 }
 
 /* === NetEase 3.0 Bottom Player Dock Layout === */
@@ -75,6 +162,10 @@
   background: var(--player-heart-hover);
 }
 
+:root[data-platform="desktop"][data-player-layout="netease"] .dock-heart:active {
+  transform: scale(0.9);
+}
+
 :root[data-platform="desktop"][data-player-layout="netease"] .dock-heart.liked {
   color: var(--player-heart-active);
 }
@@ -100,6 +191,10 @@
   background: var(--line);
 }
 
+:root[data-platform="desktop"][data-player-layout="netease"] .dock-controls button:not(.play-toggle):active {
+  transform: scale(0.92);
+}
+
 :root[data-platform="desktop"][data-player-layout="netease"] .dock-controls .play-toggle {
   width: 40px;
   height: 40px;
@@ -110,6 +205,10 @@
 :root[data-platform="desktop"][data-player-layout="netease"] .dock-controls .play-toggle:hover {
   transform: scale(1.07);
   box-shadow: 0 6px 18px var(--player-accent-glow-strong);
+}
+
+:root[data-platform="desktop"][data-player-layout="netease"] .dock-controls .play-toggle:active {
+  transform: scale(0.95);
 }
 
 :root[data-platform="desktop"][data-player-layout="netease"] .progress {
@@ -136,12 +235,16 @@
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
+  transition: color 140ms ease, background 140ms ease, border-color 140ms ease, transform 140ms ease;
 }
 
 :root[data-platform="desktop"][data-player-layout="netease"] .dock-lyrics-toggle:hover {
   color: var(--ink);
   background: var(--line);
+}
+
+:root[data-platform="desktop"][data-player-layout="netease"] .dock-lyrics-toggle:active {
+  transform: scale(0.92);
 }
 
 :root[data-platform="desktop"][data-player-layout="netease"] .dock-lyrics-toggle.active {
@@ -160,12 +263,16 @@
   padding: 0 8px;
   border-radius: 14px;
   color: var(--muted);
-  transition: color 140ms ease, background 140ms ease;
+  transition: color 140ms ease, background 140ms ease, transform 140ms ease;
 }
 
 :root[data-platform="desktop"][data-player-layout="netease"] .dock-tools .queue-control:hover {
   color: var(--ink);
   background: var(--line);
+}
+
+:root[data-platform="desktop"][data-player-layout="netease"] .dock-tools .queue-control:active {
+  transform: scale(0.94);
 }
 
 :root[data-platform="desktop"][data-player-layout="netease"] .dock-tools .queue-control.active {
@@ -180,7 +287,13 @@
   line-height: 1;
 }
 
-/* === Color Presets (scoped onto .player-dock with semantic variables) === */
+/* === Global Skin Presets (scoped onto .app-shell & .player-dock) === */
+:root[data-platform="desktop"][data-player-color-preset="netease-red"] .app-shell {
+  --cyan: #ec4141;
+  --brand-accent: #ec4141;
+  --on-accent: #ffffff;
+}
+
 :root[data-platform="desktop"][data-player-color-preset="netease-red"] .player-dock {
   --player-accent: #ec4141;
   --player-accent-fg: #ffffff;
@@ -194,6 +307,26 @@
 :root[data-platform="desktop"][data-player-color-preset="netease-red"] .player-dock .dock-controls .play-toggle {
   background: var(--player-accent);
   color: var(--player-accent-fg);
+}
+
+:root[data-platform="desktop"][data-player-color-preset="netease-dark"] .app-shell,
+:root[data-platform="desktop"][data-theme="light"][data-player-color-preset="netease-dark"] .app-shell {
+  --base: #151517;
+  --panel: #1c1c1e;
+  --panel-raised: #262629;
+  --ink: #f2f2f7;
+  --muted: #a1a1aa;
+  --line: rgba(255, 255, 255, 0.08);
+  --cyan: #ec4141;
+  --brand-accent: #ec4141;
+  --on-accent: #ffffff;
+  background: var(--base);
+  color: var(--ink);
+}
+
+:root[data-platform="desktop"][data-theme="light"][data-player-color-preset="netease-dark"] .app-shell .rail,
+:root[data-platform="desktop"][data-theme="light"][data-player-color-preset="netease-dark"] .app-shell .queue-drawer {
+  background: var(--panel);
 }
 
 :root[data-platform="desktop"][data-player-color-preset="netease-dark"] .player-dock,
@@ -230,6 +363,27 @@
 
 :root[data-platform="desktop"][data-player-color-preset="netease-dark"] .player-dock .dock-controls .play-toggle,
 :root[data-platform="desktop"][data-theme="light"][data-player-color-preset="netease-dark"] .player-dock .dock-controls .play-toggle {
+  background: var(--player-accent);
+  color: var(--player-accent-fg);
+}
+
+:root[data-platform="desktop"][data-player-color-preset="qq-green"] .app-shell {
+  --cyan: #1ece9a;
+  --brand-accent: #1ece9a;
+  --on-accent: #071f17;
+}
+
+:root[data-platform="desktop"][data-player-color-preset="qq-green"] .player-dock {
+  --player-accent: #1ece9a;
+  --player-accent-fg: #071f17;
+  --player-accent-soft: rgba(30, 206, 154, 0.14);
+  --player-accent-border: rgba(30, 206, 154, 0.45);
+  --player-accent-glow: rgba(30, 206, 154, 0.3);
+  --player-accent-glow-strong: rgba(30, 206, 154, 0.42);
+  --cyan: var(--player-accent);
+}
+
+:root[data-platform="desktop"][data-player-color-preset="qq-green"] .player-dock .dock-controls .play-toggle {
   background: var(--player-accent);
   color: var(--player-accent-fg);
 }

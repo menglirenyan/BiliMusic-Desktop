@@ -107,6 +107,10 @@ test('player layout registry exposes declarative left/center/bottom/right slots,
   })
   assert.deepEqual(registry.getPlayerLayout('spotify').slots.top, ['progress'])
   assert.equal(registry.getPlayerLayout('unknown-id').id, 'default')
+  assert.deepEqual(
+    registry.getPlayerColorPresets().map(preset => preset.id),
+    ['host', 'netease-red', 'netease-dark', 'qq-green']
+  )
 })
 
 test('shortcuts domain supports mute global shortcut and empty initial bindings', () => {

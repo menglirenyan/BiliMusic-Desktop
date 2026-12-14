@@ -91,5 +91,11 @@ registerPlayerColorPreset({
 registerPlayerColorPreset({
   id: 'netease-dark',
   label: '网易云暗黑',
-  description: '深炭灰播放底栏搭配网易云红核心按钮与进度条'
+  description: '全应用深炭灰暗夜皮肤搭配网易云红强调色，高对比护眼'
+})
+
+registerPlayerColorPreset({
+  id: 'qq-green',
+  label: 'QQ 翡翠绿',
+  description: 'QQ 音乐经典翡翠绿（#1ECE9A）全应用强调色，清爽通透'
 })
