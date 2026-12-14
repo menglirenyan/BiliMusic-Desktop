@@ -1,18 +1,26 @@
 use tauri_plugin_store::StoreExt;
 
+#[cfg(any(target_os = "windows", test))]
+const AUTOSTART_VALUE_NAME: &str = "BiliMusic";
+
 #[cfg(any(desktop, test))]
 #[derive(Debug, PartialEq)]
 enum CloseAction {
     Hide,
     Exit,
 }
+
 #[cfg(any(desktop, test))]
-fn close_action(mac: bool, to_tray: bool) -> CloseAction {
-    if mac || to_tray {
+fn close_action(mac: bool, to_tray: bool, tray_available: bool) -> CloseAction {
+    if mac || (to_tray && tray_available) {
         CloseAction::Hide
     } else {
         CloseAction::Exit
     }
+}
+
+fn default_close_to_tray() -> bool {
+    cfg!(target_os = "windows")
 }
 
 #[tauri::command]
@@ -26,7 +34,7 @@ pub fn window_close_to_tray(app: tauri::AppHandle, enabled: Option<bool>) -> Res
     Ok(store
         .get("closeToTray")
         .and_then(|v| v.as_bool())
-        .unwrap_or(true))
+        .unwrap_or_else(default_close_to_tray))
 }
 
 #[tauri::command]
@@ -36,11 +44,100 @@ pub fn window_start_minimized(app: tauri::AppHandle, enabled: Option<bool>) -> R
     if let Some(enabled) = enabled {
         store.set("startMinimizedToTray", serde_json::json!(enabled));
         store.save().map_err(|e| e.to_string())?;
+        #[cfg(target_os = "windows")]
+        if windows_autostart::is_enabled().unwrap_or(false) {
+            let _ = windows_autostart::set_enabled(true, enabled);
+        }
     }
     Ok(store
         .get("startMinimizedToTray")
         .and_then(|v| v.as_bool())
         .unwrap_or(false))
+}
+
+#[tauri::command]
+#[cfg_attr(all(test, desktop), specta::specta)]
+pub fn window_autostart(app: tauri::AppHandle, enabled: Option<bool>) -> Result<bool, String> {
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(target) = enabled {
+            let silent = window_start_minimized(app, None).unwrap_or(false);
+            windows_autostart::set_enabled(target, silent)?;
+            return Ok(target);
+        }
+        windows_autostart::is_enabled()
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (app, enabled);
+        Ok(false)
+    }
+}
+
+#[cfg(any(target_os = "windows", test))]
+fn format_autostart_command(exe_path: &str, silent: bool) -> String {
+    let escaped = exe_path.replace('"', "");
+    if silent {
+        format!("\"{escaped}\" --minimized")
+    } else {
+        format!("\"{escaped}\"")
+    }
+}
+
+#[cfg(target_os = "windows")]
+mod windows_autostart {
+    use super::{AUTOSTART_VALUE_NAME, format_autostart_command};
+    use std::io::ErrorKind;
+    use winreg::{RegKey, enums::HKEY_CURRENT_USER};
+
+    const RUN_KEY_PATH: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+
+    pub fn is_enabled() -> Result<bool, String> {
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let Ok(run_key) = hkcu.open_subkey(RUN_KEY_PATH) else {
+            return Ok(false);
+        };
+        match run_key.get_value::<String, _>(AUTOSTART_VALUE_NAME) {
+            Ok(value) => Ok(!value.trim().is_empty()),
+            Err(err) if err.kind() == ErrorKind::NotFound => Ok(false),
+            Err(err) => Err(format!("读取开机自启设置失败：{err}")),
+        }
+    }
+
+    pub fn set_enabled(enabled: bool, silent: bool) -> Result<(), String> {
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let (run_key, _) = hkcu
+            .create_subkey(RUN_KEY_PATH)
+            .map_err(|err| format!("打开系统自启注册表失败：{err}"))?;
+        if enabled {
+            let exe = std::env::current_exe()
+                .map_err(|err| format!("获取应用路径失败：{err}"))?;
+            let exe_str = exe
+                .to_str()
+                .ok_or_else(|| "应用路径包含无法编码的字符".to_owned())?;
+            let cmd = format_autostart_command(exe_str, silent);
+            run_key
+                .set_value(AUTOSTART_VALUE_NAME, &cmd)
+                .map_err(|err| format!("写入开机自启失败：{err}"))?;
+        } else {
+            match run_key.delete_value(AUTOSTART_VALUE_NAME) {
+                Ok(()) => {}
+                Err(err) if err.kind() == ErrorKind::NotFound => {}
+                Err(err) => return Err(format!("关闭开机自启失败：{err}")),
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(any(desktop, test))]
+pub fn is_silent_launch_args<I, S>(args: I) -> bool
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    args.into_iter()
+        .any(|arg| matches!(arg.as_ref(), "--minimized" | "--silent" | "--tray"))
 }
 
 #[cfg(any(desktop, test))]
@@ -49,20 +146,23 @@ where
     I: IntoIterator<Item = S>,
     S: AsRef<str>,
 {
-    setting_enabled
-        || args
-            .into_iter()
-            .any(|arg| matches!(arg.as_ref(), "--minimized" | "--silent" | "--tray"))
+    setting_enabled || is_silent_launch_args(args)
+}
+
+#[cfg(any(desktop, test))]
+fn should_show_on_startup<I, S>(args: I, setting_enabled: bool, tray_available: bool) -> bool
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    !tray_available || !should_start_minimized(args, setting_enabled)
 }
 
 #[cfg(desktop)]
-pub fn apply_startup_visibility(app: &tauri::AppHandle) {
-    use tauri::Manager;
+pub fn apply_startup_visibility(app: &tauri::AppHandle, tray_available: bool) {
     let setting = window_start_minimized(app.clone(), None).unwrap_or(false);
-    if should_start_minimized(std::env::args().skip(1), setting) {
-        if let Some(window) = app.get_webview_window("main") {
-            let _ = window.hide();
-        }
+    if should_show_on_startup(std::env::args().skip(1), setting, tray_available) {
+        crate::show_main_window(app);
     }
 }
 
@@ -74,7 +174,8 @@ pub fn close_main(window: &tauri::Window) {
     let _ = app.save_window_state(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED);
     let hide = close_action(
         cfg!(target_os = "macos"),
-        window_close_to_tray(app.clone(), None).unwrap_or(true),
+        window_close_to_tray(app.clone(), None).unwrap_or_else(|_| default_close_to_tray()),
+        crate::tray_player::is_available(),
     );
     if hide == CloseAction::Hide {
         let _ = window.hide();
@@ -114,21 +215,38 @@ pub fn set_corner_radius(window: &tauri::WebviewWindow, radius: Option<f64>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
-    fn windows_quits_by_default_and_mac_close_never_means_quit() {
-        assert_eq!(close_action(false, false), CloseAction::Exit);
-        assert_eq!(close_action(false, true), CloseAction::Hide);
-        assert_eq!(close_action(true, false), CloseAction::Hide);
-        assert_eq!(close_action(true, true), CloseAction::Hide);
+    fn close_action_never_hides_to_unavailable_tray_and_mac_never_quits() {
+        assert_eq!(close_action(false, false, true), CloseAction::Exit);
+        assert_eq!(close_action(false, true, true), CloseAction::Hide);
+        assert_eq!(close_action(false, true, false), CloseAction::Exit);
+        assert_eq!(close_action(true, false, false), CloseAction::Hide);
+        assert_eq!(close_action(true, true, true), CloseAction::Hide);
     }
 
     #[test]
-    fn silent_startup_respects_setting_and_cli_flags() {
-        assert!(!should_start_minimized(Vec::<&str>::new(), false));
-        assert!(should_start_minimized(Vec::<&str>::new(), true));
-        assert!(should_start_minimized(["--minimized"], false));
-        assert!(should_start_minimized(["--silent"], false));
-        assert!(should_start_minimized(["--tray"], false));
-        assert!(!should_start_minimized(["--other"], false));
+    fn startup_visibility_forces_show_when_tray_unavailable_and_honors_silent_flags() {
+        assert!(should_show_on_startup(Vec::<&str>::new(), false, true));
+        assert!(!should_show_on_startup(Vec::<&str>::new(), true, true));
+        assert!(!should_show_on_startup(["--minimized"], false, true));
+        assert!(!should_show_on_startup(["--silent"], false, true));
+        assert!(!should_show_on_startup(["--tray"], false, true));
+        assert!(should_show_on_startup(["--other"], false, true));
+        // When tray fails to initialize, always show main window even if silent requested.
+        assert!(should_show_on_startup(["--minimized"], true, false));
+        assert!(should_show_on_startup(Vec::<&str>::new(), true, false));
+    }
+
+    #[test]
+    fn autostart_command_quotes_paths_and_appends_minimized_when_silent() {
+        assert_eq!(
+            format_autostart_command(r"C:\Program Files\BiliMusic\bilimusic-desktop.exe", false),
+            r#""C:\Program Files\BiliMusic\bilimusic-desktop.exe""#
+        );
+        assert_eq!(
+            format_autostart_command(r"C:\Program Files\BiliMusic\bilimusic-desktop.exe", true),
+            r#""C:\Program Files\BiliMusic\bilimusic-desktop.exe" --minimized"#
+        );
     }
 }

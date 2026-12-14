@@ -261,6 +261,7 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
             crate::desktop_media::desktop_media_update,
             crate::window_lifecycle::window_close_to_tray,
             crate::window_lifecycle::window_start_minimized,
+            crate::window_lifecycle::window_autostart,
             crate::global_shortcuts::global_shortcuts_apply,
             crate::global_shortcuts::global_shortcuts_show,
             crate::interface::visibility::content_visibility,

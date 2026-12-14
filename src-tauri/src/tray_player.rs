@@ -1,10 +1,19 @@
 use serde::{Deserialize, Serialize};
-use std::sync::Mutex;
+use std::sync::{
+    Mutex,
+    atomic::{AtomicBool, Ordering},
+};
 use tauri::{
     AppHandle, Emitter, Manager, WebviewWindow,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::TrayIconBuilder,
 };
+
+static TRAY_AVAILABLE: AtomicBool = AtomicBool::new(false);
+
+pub fn is_available() -> bool {
+    TRAY_AVAILABLE.load(Ordering::Acquire)
+}
 
 pub const LABEL: &str = "tray-player";
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -169,6 +178,7 @@ pub fn initialize(app: &AppHandle) -> tauri::Result<()> {
         tray = tray.icon(icon.clone());
     }
     tray.build(app)?;
+    TRAY_AVAILABLE.store(true, Ordering::Release);
     Ok(())
 }
 
@@ -198,7 +208,9 @@ mod tests {
 }
 
 pub fn update(app: &AppHandle, snapshot: &Snapshot) {
-    let state = app.state::<TrayPlayer>();
+    let Some(state) = app.try_state::<TrayPlayer>() else {
+        return;
+    };
     let menu_changed = {
         let Ok(mut current) = state.snapshot.lock() else {
             return;
@@ -227,7 +239,9 @@ pub fn tray_player_snapshot(window: WebviewWindow) -> Result<Snapshot, String> {
     if window.label() != LABEL {
         return Err("Invalid tray player window".into());
     }
-    let state = window.state::<TrayPlayer>();
+    let Some(state) = window.try_state::<TrayPlayer>() else {
+        return Ok(Snapshot::default());
+    };
     state
         .snapshot
         .lock()

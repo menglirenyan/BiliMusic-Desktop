@@ -7,15 +7,17 @@ import {isMobile} from '../../services/platform'
 export function WindowCloseSettings() {
   const [enabled, setEnabled] = useState(true),
     [startMinimized, setStartMinimized] = useState(false),
+    [autostart, setAutostart] = useState(false),
     [busy, setBusy] = useState(true),
     [error, setError] = useState('')
   const available = inDesktopShell && !isMobile && /Windows/i.test(navigator.userAgent)
   useEffect(() => {
     if (!available) return
-    void Promise.all([invoke<boolean>('window_close_to_tray'), invoke<boolean>('window_start_minimized')])
-      .then(([closeToTray, silentStart]) => {
+    void Promise.all([invoke<boolean>('window_close_to_tray'), invoke<boolean>('window_start_minimized'), invoke<boolean>('window_autostart')])
+      .then(([closeToTray, silentStart, launchAtLogin]) => {
         setEnabled(closeToTray)
         setStartMinimized(silentStart)
+        setAutostart(launchAtLogin)
       })
       .catch(e => setError(commandErrorMessage(e)))
       .finally(() => setBusy(false))
@@ -43,6 +45,17 @@ export function WindowCloseSettings() {
       setBusy(false)
     }
   }
+  const toggleAutostart = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      setAutostart(await invoke<boolean>('window_autostart', {enabled: !autostart}))
+    } catch (e) {
+      setError(commandErrorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
     <>
       <div className="settings-card">
@@ -54,6 +67,18 @@ export function WindowCloseSettings() {
           <small>关闭窗口后继续在后台播放，可从系统托盘重新打开</small>
         </div>
         <button type="button" className="auto-resume-switch" role="switch" aria-labelledby="close-to-tray-label" aria-checked={enabled} disabled={busy} onClick={() => void toggle()}>
+          <span aria-hidden="true" />
+        </button>
+      </div>
+      <div className="settings-card">
+        <div className="settings-icon">
+          <PanelBottomClose />
+        </div>
+        <div>
+          <strong id="autostart-label">开机自动启动</strong>
+          <small>登录 Windows 时自动运行 BiliMusic（默认关闭，开启静默启动后会直接进托盘）</small>
+        </div>
+        <button type="button" className="auto-resume-switch" role="switch" aria-labelledby="autostart-label" aria-checked={autostart} disabled={busy} onClick={() => void toggleAutostart()}>
           <span aria-hidden="true" />
         </button>
       </div>

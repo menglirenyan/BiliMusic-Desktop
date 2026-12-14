@@ -86,8 +86,10 @@ pub fn run() {
                 )
                 .build(),
         )
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            show_main_window(app);
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if !window_lifecycle::is_silent_launch_args(args.iter().skip(1)) {
+                show_main_window(app);
+            }
         }));
     #[cfg(target_os = "android")]
     let builder = builder
@@ -195,11 +197,14 @@ pub fn run() {
                 interface::media::observe_ohos_listening(app.handle().clone());
             }
             #[cfg(desktop)]
-            tray_player::initialize(app.handle()).inspect_err(|_| {
-                diagnostics.startup_step(Step::NativeReady, Outcome::Failed);
-            })?;
+            let tray_ok = tray_player::initialize(app.handle())
+                .inspect_err(|error| {
+                    eprintln!("Unable to initialize system tray: {error}");
+                    diagnostics.startup_step(Step::NativeReady, Outcome::Failed);
+                })
+                .is_ok();
             #[cfg(desktop)]
-            window_lifecycle::apply_startup_visibility(app.handle());
+            window_lifecycle::apply_startup_visibility(app.handle(), tray_ok);
             diagnostics.startup_step(Step::NativeReady, Outcome::Succeeded);
             diagnostics.startup_step(Step::WebviewReady, Outcome::Started);
             #[cfg(target_os = "windows")]
@@ -560,6 +565,7 @@ pub fn run() {
             interface::downloads::mobile_export_download,
             window_lifecycle::window_close_to_tray,
             window_lifecycle::window_start_minimized,
+            window_lifecycle::window_autostart,
             interface::downloads::downloads_list,
             interface::downloads::download_remove_many,
             interface::downloads::download_track_v2,

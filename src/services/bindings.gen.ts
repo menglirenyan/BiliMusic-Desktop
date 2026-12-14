@@ -288,6 +288,7 @@ export const commands = {
 	desktopMediaUpdate: (snapshot: MediaSnapshot_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("desktop_media_update", { snapshot }, options),
 	windowCloseToTray: (enabled: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("window_close_to_tray", { enabled }, options),
 	windowStartMinimized: (enabled: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("window_start_minimized", { enabled }, options),
+	windowAutostart: (enabled: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("window_autostart", { enabled }, options),
 	globalShortcutsApply: (bindings: GlobalBinding[], enabled: boolean, suspended: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<Registration>("global_shortcuts_apply", { bindings, enabled, suspended }, options),
 	globalShortcutsShow: (options?: InvokeOptions) => __TAURI_INVOKE<null>("global_shortcuts_show", undefined, options),
 	contentVisibility: (options?: InvokeOptions) => __TAURI_INVOKE<Value>("content_visibility", undefined, options),
