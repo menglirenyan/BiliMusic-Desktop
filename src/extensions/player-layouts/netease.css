@@ -1,6 +1,7 @@
 /* NetEase Cloud Music PC 3.0 PlayerBar Layout & Color Presets
- * Scoped strictly via :root[data-platform="desktop"][data-player-layout="netease"] and
- * :root[data-player-color-preset="netease-red" | "netease-dark"].
+ * Scoped strictly to desktop via :root[data-platform="desktop"] and .player-dock.
+ * All paint values are declared as semantic custom properties on .player-dock so
+ * color/background/border declarations strictly consume variables.
  */
 
 .player-layout-settings {
@@ -21,6 +22,13 @@
 
 /* === NetEase 3.0 Bottom Player Dock Layout === */
 :root[data-platform="desktop"][data-player-layout="netease"] .player-dock {
+  --player-heart-active: #ec4141;
+  --player-heart-hover: rgba(236, 65, 65, 0.12);
+  --player-accent: var(--cyan);
+  --player-accent-soft: var(--line);
+  --player-accent-border: var(--line);
+  --player-accent-glow: rgba(81, 219, 234, 0.28);
+  --player-accent-glow-strong: rgba(81, 219, 234, 0.38);
   grid-template-columns: minmax(220px, 1fr) minmax(380px, 1.65fr) minmax(220px, 1fr);
   gap: 16px;
   padding: 0 22px;
@@ -64,11 +72,11 @@
 }
 
 :root[data-platform="desktop"][data-player-layout="netease"] .dock-heart:hover {
-  background: rgba(236, 65, 65, 0.12);
+  background: var(--player-heart-hover);
 }
 
 :root[data-platform="desktop"][data-player-layout="netease"] .dock-heart.liked {
-  color: #ec4141;
+  color: var(--player-heart-active);
 }
 
 /* Center: 4 core playback controls on top, slim progress bar underneath */
@@ -96,12 +104,12 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  box-shadow: 0 4px 14px var(--netease-accent-glow, rgba(81, 219, 234, 0.28));
+  box-shadow: 0 4px 14px var(--player-accent-glow);
 }
 
 :root[data-platform="desktop"][data-player-layout="netease"] .dock-controls .play-toggle:hover {
   transform: scale(1.07);
-  box-shadow: 0 6px 18px var(--netease-accent-glow-strong, rgba(81, 219, 234, 0.38));
+  box-shadow: 0 6px 18px var(--player-accent-glow-strong);
 }
 
 :root[data-platform="desktop"][data-player-layout="netease"] .progress {
@@ -137,9 +145,9 @@
 }
 
 :root[data-platform="desktop"][data-player-layout="netease"] .dock-lyrics-toggle.active {
-  color: var(--netease-accent, var(--cyan));
-  border-color: var(--netease-accent-border, rgba(81, 219, 234, 0.4));
-  background: var(--netease-accent-soft, rgba(81, 219, 234, 0.12));
+  color: var(--player-accent);
+  border-color: var(--player-accent-border);
+  background: var(--player-accent-soft);
 }
 
 :root[data-platform="desktop"][data-player-layout="netease"] .dock-tools .queue-control {
@@ -161,8 +169,8 @@
 }
 
 :root[data-platform="desktop"][data-player-layout="netease"] .dock-tools .queue-control.active {
-  color: var(--netease-accent, var(--cyan));
-  background: var(--netease-accent-soft, rgba(81, 219, 234, 0.14));
+  color: var(--player-accent);
+  background: var(--player-accent-soft);
 }
 
 :root[data-platform="desktop"][data-player-layout="netease"] .dock-queue-count {
@@ -172,18 +180,14 @@
   line-height: 1;
 }
 
-/* === Color Presets (using dedicated player semantic variables) === */
-:root[data-platform="desktop"][data-player-color-preset="netease-red"] {
+/* === Color Presets (scoped onto .player-dock with semantic variables) === */
+:root[data-platform="desktop"][data-player-color-preset="netease-red"] .player-dock {
   --player-accent: #ec4141;
   --player-accent-fg: #ffffff;
-  --netease-accent: var(--player-accent);
-  --netease-accent-soft: rgba(236, 65, 65, 0.12);
-  --netease-accent-border: rgba(236, 65, 65, 0.45);
-  --netease-accent-glow: rgba(236, 65, 65, 0.34);
-  --netease-accent-glow-strong: rgba(236, 65, 65, 0.46);
-}
-
-:root[data-platform="desktop"][data-player-color-preset="netease-red"] .player-dock {
+  --player-accent-soft: rgba(236, 65, 65, 0.12);
+  --player-accent-border: rgba(236, 65, 65, 0.45);
+  --player-accent-glow: rgba(236, 65, 65, 0.34);
+  --player-accent-glow-strong: rgba(236, 65, 65, 0.46);
   --cyan: var(--player-accent);
 }
 
@@ -192,22 +196,18 @@
   color: var(--player-accent-fg);
 }
 
-:root[data-platform="desktop"][data-player-color-preset="netease-dark"] {
+:root[data-platform="desktop"][data-player-color-preset="netease-dark"] .player-dock,
+:root[data-platform="desktop"][data-theme="light"][data-player-color-preset="netease-dark"] .player-dock {
   --player-bg: #1c1c1e;
   --player-fg: #f2f2f7;
   --player-muted: #a1a1aa;
   --player-border: rgba(255, 255, 255, 0.1);
   --player-accent: #ec4141;
   --player-accent-fg: #ffffff;
-  --netease-accent: var(--player-accent);
-  --netease-accent-soft: rgba(236, 65, 65, 0.16);
-  --netease-accent-border: rgba(236, 65, 65, 0.48);
-  --netease-accent-glow: rgba(236, 65, 65, 0.34);
-  --netease-accent-glow-strong: rgba(236, 65, 65, 0.46);
-}
-
-:root[data-platform="desktop"][data-player-color-preset="netease-dark"] .player-dock,
-:root[data-platform="desktop"][data-theme="light"][data-player-color-preset="netease-dark"] .player-dock {
+  --player-accent-soft: rgba(236, 65, 65, 0.16);
+  --player-accent-border: rgba(236, 65, 65, 0.48);
+  --player-accent-glow: rgba(236, 65, 65, 0.34);
+  --player-accent-glow-strong: rgba(236, 65, 65, 0.46);
   --dock-fill: var(--player-bg);
   --dock-divider: var(--player-border);
   --ink: var(--player-fg);
