@@ -1,24 +1,16 @@
-export type PlayerDockSlotPlacement = 'center' | 'right'
+import {defaultLayoutPreset} from './layouts/default/preset'
+import {neteaseLayoutPreset} from './layouts/netease/preset'
+import type {PlayerColorPreset, PlayerLayoutPreset} from './types'
 
-export interface PlayerLayoutPreset {
-  readonly id: string
-  readonly label: string
-  readonly description: string
-  readonly queuePlacement: PlayerDockSlotPlacement
-  readonly showDesktopLyricsToggle: boolean
-  readonly showQueueCount: boolean
-}
-
-export interface PlayerColorPreset {
-  readonly id: string
-  readonly label: string
-  readonly description: string
-}
+export type {PlayerColorPreset, PlayerLayoutPreset, PlayerLayoutSlots, PlayerSlot} from './types'
 
 const layoutRegistry = new Map<string, PlayerLayoutPreset>()
 const colorPresetRegistry = new Map<string, PlayerColorPreset>()
 
 export function registerPlayerLayout(preset: PlayerLayoutPreset): void {
+  if (layoutRegistry.has(preset.id)) {
+    throw new Error(`Player layout "${preset.id}" is already registered`)
+  }
   layoutRegistry.set(preset.id, preset)
 }
 
@@ -31,6 +23,9 @@ export function getPlayerLayout(id: string): PlayerLayoutPreset {
 }
 
 export function registerPlayerColorPreset(preset: PlayerColorPreset): void {
+  if (colorPresetRegistry.has(preset.id)) {
+    throw new Error(`Player color preset "${preset.id}" is already registered`)
+  }
   colorPresetRegistry.set(preset.id, preset)
 }
 
@@ -42,23 +37,8 @@ export function getPlayerColorPreset(id: string): PlayerColorPreset {
   return colorPresetRegistry.get(id) ?? colorPresetRegistry.get('host')!
 }
 
-registerPlayerLayout({
-  id: 'default',
-  label: '原版布局',
-  description: 'BiliMusic 默认底部播放栏按钮排布',
-  queuePlacement: 'center',
-  showDesktopLyricsToggle: false,
-  showQueueCount: false
-})
-
-registerPlayerLayout({
-  id: 'netease',
-  label: '网易云 3.0',
-  description: '经典三段式：左封面与红心、中上核心播控与下进度条、右「词」/音量/带计数播放队列',
-  queuePlacement: 'right',
-  showDesktopLyricsToggle: true,
-  showQueueCount: true
-})
+registerPlayerLayout(defaultLayoutPreset)
+registerPlayerLayout(neteaseLayoutPreset)
 
 registerPlayerColorPreset({
   id: 'host',

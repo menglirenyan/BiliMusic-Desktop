@@ -97,6 +97,8 @@ import {QueueResizeHandle} from '../shared/QueueResizeHandle'
 import {MiniPlayer} from '../features/player/MiniPlayer'
 import {DockVolume} from '../features/player/DockVolume'
 import {DockFloatingLyricsButton} from '../extensions/player-layouts/DockFloatingLyricsButton'
+import {PlayerDockLayout} from '../extensions/player-layouts/PlayerDockLayout'
+import {DockQueueButton} from '../extensions/player-layouts/slots/QueueButton'
 import {getPlayerLayout} from '../extensions/player-layouts/registry'
 import {usePlayerLayoutStore} from '../extensions/player-layouts/store'
 import {DesktopTitleBar} from '../shared/DesktopTitleBar'
@@ -878,19 +880,45 @@ export function App() {
   )
   const playerLayoutId = usePlayerLayoutStore(state => state.layout)
   const playerLayout = isMobile ? getPlayerLayout('default') : getPlayerLayout(playerLayoutId)
-  const queueLength = usePlayerStore(state => state.queue.length)
   const renderDock = (expanded = false, immersiveDesktop = false) => {
     const detailDock = expanded || immersiveDesktop || (isMobile && !compactPlayer && lyricsOpen)
     const browseDock = !expanded && !immersiveDesktop
     const phoneChapters = detailDock && isMobile && !tabletPlayer && chapters.items.length > 0
-    const queueButton = (
-      <button ref={(isMobile ? !compactPlayer || expanded === lyricsOpen : immersiveDesktop === desktopLyrics) ? queueTrigger : undefined} className={queueOpen ? 'queue-control active' : 'queue-control'} aria-label="播放队列" aria-expanded={queueOpen} onClick={toggleQueue}>
-        <ThemeControlIcon slot="queue">
-          <ListMusic size={18} />
-        </ThemeControlIcon>
-        {playerLayout.showQueueCount && queueLength > 0 && <span className="dock-queue-count">{queueLength}</span>}
-      </button>
-    )
+    const dockSlots = {
+      mode: <PlaybackModeButton />,
+      previous: (
+        <button data-playback-space-pointer aria-label="上一首" onClick={() => void previous()}>
+          <ThemeControlIcon slot="previous">
+            <SkipBack size={19} fill="currentColor" />
+          </ThemeControlIcon>
+        </button>
+      ),
+      play: (
+        <button data-playback-space-pointer data-playback-toggle aria-label={status === 'playing' || status === 'buffering' || status === 'resolving' ? '暂停' : '播放'} className="play-toggle" onClick={() => void toggle()}>
+          {status === 'playing' || status === 'buffering' || status === 'resolving' ? (
+            <ThemeControlIcon slot="pause">
+              <Pause fill="currentColor" />
+            </ThemeControlIcon>
+          ) : (
+            <ThemeControlIcon slot="play">
+              <Play fill="currentColor" />
+            </ThemeControlIcon>
+          )}
+        </button>
+      ),
+      next: (
+        <button data-playback-space-pointer aria-label="下一首" onClick={() => void next()}>
+          <ThemeControlIcon slot="next">
+            <SkipForward size={19} fill="currentColor" />
+          </ThemeControlIcon>
+        </button>
+      ),
+      progress: <PlayerProgress chapters={detailDock ? chapters.items : undefined} endControl={phoneChapters ? <ChapterTrigger model={chapters} variant="time" /> : undefined} />,
+      lyrics: <DockFloatingLyricsButton />,
+      volume: <DockVolume />,
+      queue: <DockQueueButton buttonRef={(isMobile ? !compactPlayer || expanded === lyricsOpen : immersiveDesktop === desktopLyrics) ? queueTrigger : undefined} queueOpen={queueOpen} showCount={playerLayout.options?.showQueueCount} onToggle={toggleQueue} />,
+      extensions: !isMobile && current ? <ExtensionCommands placement="player.toolbar" getSelection={() => ({tracks: [current]})} /> : null
+    }
     return (
       <footer
         className="player-dock"
@@ -913,49 +941,20 @@ export function App() {
       >
         {!expanded && renderDockTrack(immersiveDesktop, wideTabletDock && lyricsOpen)}
         {browseDock && wideTabletDock && renderDockTrack(true, !lyricsOpen)}
-        <div className="dock-center">
-          {queueFeedback && (!compactPlayer || expanded === lyricsOpen) && (
-            <div className="queue-switch-notice" key={queueFeedback.serial} role="status">
-              <ListMusic size={15} />
-              <span>{queueFeedback.title ? `已切换到 ${queueFeedback.title}` : '已切换播放队列'}</span>
-            </div>
-          )}
-          <div className="dock-controls">
-            <PlaybackModeButton />
-            <button data-playback-space-pointer aria-label="上一首" onClick={() => void previous()}>
-              <ThemeControlIcon slot="previous">
-                <SkipBack size={19} fill="currentColor" />
-              </ThemeControlIcon>
-            </button>
-            <button data-playback-space-pointer data-playback-toggle aria-label={status === 'playing' || status === 'buffering' || status === 'resolving' ? '暂停' : '播放'} className="play-toggle" onClick={() => void toggle()}>
-              {status === 'playing' || status === 'buffering' || status === 'resolving' ? (
-                <ThemeControlIcon slot="pause">
-                  <Pause fill="currentColor" />
-                </ThemeControlIcon>
-              ) : (
-                <ThemeControlIcon slot="play">
-                  <Play fill="currentColor" />
-                </ThemeControlIcon>
-              )}
-            </button>
-            <button data-playback-space-pointer aria-label="下一首" onClick={() => void next()}>
-              <ThemeControlIcon slot="next">
-                <SkipForward size={19} fill="currentColor" />
-              </ThemeControlIcon>
-            </button>
-            {playerLayout.queuePlacement === 'center' && queueButton}
-          </div>
-          <PlayerProgress chapters={detailDock ? chapters.items : undefined} endControl={phoneChapters ? <ChapterTrigger model={chapters} variant="time" /> : undefined} />
-        </div>
-        {!expanded && (
-          <div className="dock-tools">
-            {(isMobile || immersiveDesktop) && <div id="lyrics-dock-actions" className="lyrics-dock-actions" inert={wideTabletDock && !lyricsOpen} />}
-            {playerLayout.showDesktopLyricsToggle && <DockFloatingLyricsButton />}
-            <DockVolume />
-            {playerLayout.queuePlacement === 'right' && queueButton}
-            {!isMobile && current && <ExtensionCommands placement="player.toolbar" getSelection={() => ({tracks: [current]})} />}
-          </div>
-        )}
+        <PlayerDockLayout
+          preset={playerLayout}
+          slots={dockSlots}
+          showRight={!expanded}
+          centerHeader={
+            queueFeedback && (!compactPlayer || expanded === lyricsOpen) ? (
+              <div className="queue-switch-notice" key={queueFeedback.serial} role="status">
+                <ListMusic size={15} />
+                <span>{queueFeedback.title ? `已切换到 ${queueFeedback.title}` : '已切换播放队列'}</span>
+              </div>
+            ) : null
+          }
+          rightPrefix={isMobile || immersiveDesktop ? <div id="lyrics-dock-actions" className="lyrics-dock-actions" inert={wideTabletDock && !lyricsOpen} /> : null}
+        />
         {expanded && tabletPlayer && <div id="lyrics-tablet-dock-actions" className="lyrics-dock-actions" />}
       </footer>
     )

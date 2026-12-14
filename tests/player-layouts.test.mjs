@@ -1,7 +1,21 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
-import {transformSync} from 'esbuild'
 import {readFileSync} from 'node:fs'
+import test from 'node:test'
+import {buildSync, transformSync} from 'esbuild'
+
+function loadBundledTsModule(entryPoint) {
+  const {outputFiles} = buildSync({
+    entryPoints: [entryPoint],
+    bundle: true,
+    write: false,
+    format: 'cjs',
+    platform: 'node',
+    target: 'node20'
+  })
+  const mod = {exports: {}}
+  new Function('exports', 'module', outputFiles[0].text)(mod.exports, mod)
+  return mod.exports
+}
 
 function loadTsModule(path) {
   const source = readFileSync(path, 'utf8')
@@ -11,27 +25,38 @@ function loadTsModule(path) {
   return mod.exports
 }
 
-test('player layout registry exposes default and netease presets and allows registering new layouts', () => {
-  const registry = loadTsModule('src/extensions/player-layouts/registry.ts')
-  const layouts = registry.getPlayerLayouts()
-  assert.ok(layouts.some(item => item.id === 'default' && item.queuePlacement === 'center'))
-  assert.ok(layouts.some(item => item.id === 'netease' && item.queuePlacement === 'right' && item.showDesktopLyricsToggle && item.showQueueCount))
+test('player layout registry exposes declarative default/netease slots, blocks duplicates, and supports new layouts', () => {
+  const registry = loadBundledTsModule('src/extensions/player-layouts/registry.ts')
+  const defaultPreset = registry.getPlayerLayout('default')
+  const neteasePreset = registry.getPlayerLayout('netease')
 
-  const colors = registry.getPlayerColorPresets()
-  assert.deepEqual(
-    colors.map(item => item.id),
-    ['host', 'netease-red', 'netease-dark']
-  )
+  assert.deepEqual(defaultPreset.slots.center, ['mode', 'previous', 'play', 'next', 'queue'])
+  assert.deepEqual(defaultPreset.slots.right, ['volume', 'extensions'])
+  assert.equal(defaultPreset.options?.showQueueCount, false)
 
+  assert.deepEqual(neteasePreset.slots.center, ['mode', 'previous', 'play', 'next'])
+  assert.deepEqual(neteasePreset.slots.bottom, ['progress'])
+  assert.deepEqual(neteasePreset.slots.right, ['lyrics', 'volume', 'queue', 'extensions'])
+  assert.equal(neteasePreset.options?.showQueueCount, true)
+
+  // Duplicate ID protection for built-in layouts and color presets
+  assert.throws(() => registry.registerPlayerLayout({...defaultPreset}), /already registered/)
+  assert.throws(() => registry.registerPlayerColorPreset({id: 'netease-red', label: 'dup', description: 'dup'}), /already registered/)
+
+  // Extensibility: registering a new layout with top progress slot
   registry.registerPlayerLayout({
     id: 'spotify',
     label: 'Spotify',
-    description: 'Extensible custom layout test',
-    queuePlacement: 'right',
-    showDesktopLyricsToggle: true,
-    showQueueCount: false
+    description: 'Top progress bar layout',
+    slots: {
+      top: ['progress'],
+      center: ['mode', 'previous', 'play', 'next'],
+      bottom: [],
+      right: ['lyrics', 'volume', 'queue', 'extensions']
+    },
+    options: {showQueueCount: false}
   })
-  assert.equal(registry.getPlayerLayout('spotify').label, 'Spotify')
+  assert.deepEqual(registry.getPlayerLayout('spotify').slots.top, ['progress'])
   assert.equal(registry.getPlayerLayout('unknown-id').id, 'default')
 })
 

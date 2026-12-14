@@ -663,6 +663,8 @@
       "src/features/player/TrackTrimDialog.tsx": "overlay",
       "src/features/player/useMobilePlayerSurface.ts": "dynamic",
       "src/extensions/player-layouts/DockFloatingLyricsButton.tsx": "component",
+      "src/extensions/player-layouts/PlayerDockLayout.tsx": "component",
+      "src/extensions/player-layouts/slots/QueueButton.tsx": "component",
       "src/extensions/player-layouts/netease.css": "styles"
     },
     "behavior": "播放进度和音量保留连续拖动，队列按播放会话更新",
