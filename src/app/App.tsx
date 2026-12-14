@@ -885,6 +885,7 @@ export function App() {
     const browseDock = !expanded && !immersiveDesktop
     const phoneChapters = detailDock && isMobile && !tabletPlayer && chapters.items.length > 0
     const dockSlots = {
+      track: renderDockTrack(immersiveDesktop, wideTabletDock && lyricsOpen),
       mode: <PlaybackModeButton />,
       previous: (
         <button data-playback-space-pointer aria-label="上一首" onClick={() => void previous()}>
@@ -951,11 +952,11 @@ export function App() {
             }
           : {})}
       >
-        {!expanded && renderDockTrack(immersiveDesktop, wideTabletDock && lyricsOpen)}
-        {browseDock && wideTabletDock && renderDockTrack(true, !lyricsOpen)}
         <PlayerDockLayout
           preset={playerLayout}
           slots={dockSlots}
+          showLeft={!expanded}
+          leftExtra={browseDock && wideTabletDock ? renderDockTrack(true, !lyricsOpen) : null}
           showRight={!expanded}
           centerHeader={
             queueFeedback && (!compactPlayer || expanded === lyricsOpen) ? (

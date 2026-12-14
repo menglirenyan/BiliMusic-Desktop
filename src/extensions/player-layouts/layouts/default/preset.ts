@@ -5,6 +5,7 @@ export const defaultLayoutPreset = {
   label: '原版布局',
   description: 'BiliMusic 默认底部播放栏按钮排布',
   slots: {
+    left: ['track'],
     center: ['mode', 'previous', 'play', 'next', 'queue'],
     bottom: ['progress'],
     right: ['volume', 'extensions']
