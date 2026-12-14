@@ -22,7 +22,7 @@ function renderSlotList(slotIds: readonly PlayerSlot[] | undefined, slots: Parti
 }
 
 export function PlayerDockLayout({preset, slots, centerHeader, leftExtra, rightPrefix, showLeft, showRight}: PlayerDockLayoutProps) {
-  const safePreset = validatePlayerLayout(preset) ? defaultLayoutPreset : preset
+  const safePreset: PlayerLayoutPreset = validatePlayerLayout(preset) ? defaultLayoutPreset : preset
   const topNodes = renderSlotList(safePreset.slots.top, slots)
   return (
     <>
