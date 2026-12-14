@@ -39,7 +39,10 @@ pub fn window_close_to_tray(app: tauri::AppHandle, enabled: Option<bool>) -> Res
 
 #[tauri::command]
 #[cfg_attr(all(test, desktop), specta::specta)]
-pub fn window_start_minimized(app: tauri::AppHandle, enabled: Option<bool>) -> Result<bool, String> {
+pub fn window_start_minimized(
+    app: tauri::AppHandle,
+    enabled: Option<bool>,
+) -> Result<bool, String> {
     let store = app.store("settings.json").map_err(|e| e.to_string())?;
     let previous = store
         .get("startMinimizedToTray")
@@ -121,7 +124,8 @@ fn autostart_matches_exe(command: &str, current_exe: &str) -> bool {
     let Some(target) = extract_command_executable(command) else {
         return false;
     };
-    normalize_windows_exe_path(target).eq_ignore_ascii_case(&normalize_windows_exe_path(current_exe))
+    normalize_windows_exe_path(target)
+        .eq_ignore_ascii_case(&normalize_windows_exe_path(current_exe))
 }
 
 #[cfg(target_os = "windows")]
