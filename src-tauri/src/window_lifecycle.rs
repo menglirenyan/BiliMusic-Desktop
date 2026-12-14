@@ -60,12 +60,12 @@ pub fn window_start_minimized(
         if let Err(err) = store.save() {
             store.set("startMinimizedToTray", serde_json::json!(previous));
             #[cfg(target_os = "windows")]
-            if synced_autostart {
-                if let Err(rollback_err) = windows_autostart::set_enabled(true, previous) {
-                    return Err(format!(
-                        "保存静默启动设置失败：{err}；回滚开机自启失败：{rollback_err}"
-                    ));
-                }
+            if synced_autostart
+                && let Err(rollback_err) = windows_autostart::set_enabled(true, previous)
+            {
+                return Err(format!(
+                    "保存静默启动设置失败：{err}；回滚开机自启失败：{rollback_err}"
+                ));
             }
             return Err(err.to_string());
         }
