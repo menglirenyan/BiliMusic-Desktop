@@ -1694,11 +1694,8 @@ async fn quota_exhaustion_at_every_bootstrap_boundary_resumes_without_losing_off
         budget.elapse_window();
         for round in 0..2 {
             let phase = format!("cutoff={cutoff} recovery_round={round} stage=writer_recovery");
-            request_budget::scoped(
-                budget.clone(),
-                sync_with_context(&a, &cfg, &secret, &phase),
-            )
-            .await;
+            request_budget::scoped(budget.clone(), sync_with_context(&a, &cfg, &secret, &phase))
+                .await;
         }
         let b = Profile::new(&cfg);
         let verify_phase = format!("cutoff={cutoff} stage=cold_receiver_verify");
