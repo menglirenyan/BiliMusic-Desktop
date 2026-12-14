@@ -172,40 +172,64 @@
   line-height: 1;
 }
 
-/* === Color Presets === */
-:root[data-player-color-preset="netease-red"] {
-  --netease-accent: #ec4141;
+/* === Color Presets (using dedicated player semantic variables) === */
+:root[data-platform="desktop"][data-player-color-preset="netease-red"] {
+  --player-accent: #ec4141;
+  --player-accent-fg: #ffffff;
+  --netease-accent: var(--player-accent);
   --netease-accent-soft: rgba(236, 65, 65, 0.12);
   --netease-accent-border: rgba(236, 65, 65, 0.45);
   --netease-accent-glow: rgba(236, 65, 65, 0.34);
   --netease-accent-glow-strong: rgba(236, 65, 65, 0.46);
 }
 
-:root[data-player-color-preset="netease-red"] .player-dock {
-  --cyan: #ec4141;
+:root[data-platform="desktop"][data-player-color-preset="netease-red"] .player-dock {
+  --cyan: var(--player-accent);
 }
 
-:root[data-player-color-preset="netease-red"] .dock-controls .play-toggle {
-  background: #ec4141;
-  color: #ffffff;
+:root[data-platform="desktop"][data-player-color-preset="netease-red"] .player-dock .dock-controls .play-toggle {
+  background: var(--player-accent);
+  color: var(--player-accent-fg);
 }
 
-:root[data-player-color-preset="netease-dark"] {
-  --netease-accent: #ec4141;
-  --netease-accent-soft: rgba(236, 65, 65, 0.14);
-  --netease-accent-border: rgba(236, 65, 65, 0.45);
+:root[data-platform="desktop"][data-player-color-preset="netease-dark"] {
+  --player-bg: #1c1c1e;
+  --player-fg: #f2f2f7;
+  --player-muted: #a1a1aa;
+  --player-border: rgba(255, 255, 255, 0.1);
+  --player-accent: #ec4141;
+  --player-accent-fg: #ffffff;
+  --netease-accent: var(--player-accent);
+  --netease-accent-soft: rgba(236, 65, 65, 0.16);
+  --netease-accent-border: rgba(236, 65, 65, 0.48);
   --netease-accent-glow: rgba(236, 65, 65, 0.34);
   --netease-accent-glow-strong: rgba(236, 65, 65, 0.46);
 }
 
-:root[data-player-color-preset="netease-dark"] .player-dock {
-  --dock-fill: rgba(28, 28, 30, 0.96);
-  --dock-divider: rgba(255, 255, 255, 0.08);
-  --cyan: #ec4141;
-  color: #f2f2f7;
+:root[data-platform="desktop"][data-player-color-preset="netease-dark"] .player-dock,
+:root[data-platform="desktop"][data-theme="light"][data-player-color-preset="netease-dark"] .player-dock {
+  --dock-fill: var(--player-bg);
+  --dock-divider: var(--player-border);
+  --ink: var(--player-fg);
+  --muted: var(--player-muted);
+  --line: var(--player-border);
+  --cyan: var(--player-accent);
+  background: var(--player-bg);
+  color: var(--player-fg);
 }
 
-:root[data-player-color-preset="netease-dark"] .dock-controls .play-toggle {
-  background: #ec4141;
-  color: #ffffff;
+:root[data-platform="desktop"][data-player-color-preset="netease-dark"] .player-dock .dock-controls button:not(.play-toggle),
+:root[data-platform="desktop"][data-theme="light"][data-player-color-preset="netease-dark"] .player-dock .dock-controls button:not(.play-toggle) {
+  color: var(--player-muted);
+}
+
+:root[data-platform="desktop"][data-player-color-preset="netease-dark"] .player-dock .dock-controls button:not(.play-toggle):hover,
+:root[data-platform="desktop"][data-theme="light"][data-player-color-preset="netease-dark"] .player-dock .dock-controls button:not(.play-toggle):hover {
+  color: var(--player-fg);
+}
+
+:root[data-platform="desktop"][data-player-color-preset="netease-dark"] .player-dock .dock-controls .play-toggle,
+:root[data-platform="desktop"][data-theme="light"][data-player-color-preset="netease-dark"] .player-dock .dock-controls .play-toggle {
+  background: var(--player-accent);
+  color: var(--player-accent-fg);
 }

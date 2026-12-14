@@ -1,27 +1,22 @@
 {
-  "id": "netease-red",
-  "name": "网易云红",
-  "description": "仿网易云音乐 3.0 经典红白与暗夜红配色主题",
-  "modes": {
-    "light": {
-      "accent": "#ec4141",
-      "accentForeground": "#ffffff",
-      "base": "#ffffff",
-      "panel": "#f7f7f9",
-      "panelRaised": "#efeff3",
-      "ink": "#1f2329",
-      "muted": "#7b8088",
-      "line": "rgba(31, 35, 41, 0.08)"
-    },
-    "dark": {
-      "accent": "#ec4141",
-      "accentForeground": "#ffffff",
-      "base": "#151517",
-      "panel": "#1c1c1e",
-      "panelRaised": "#262629",
-      "ink": "#f2f2f7",
-      "muted": "#8e8e93",
-      "line": "rgba(255, 255, 255, 0.08)"
-    }
+  "light": {
+    "background": "#ffffff",
+    "surface": "#f7f7f9",
+    "surfaceRaised": "#efeff3",
+    "textPrimary": "#1f2329",
+    "textMuted": "#7b8088",
+    "border": "#e5e7eb",
+    "accent": "#ec4141",
+    "accentForeground": "#ffffff"
+  },
+  "dark": {
+    "background": "#151517",
+    "surface": "#1c1c1e",
+    "surfaceRaised": "#262629",
+    "textPrimary": "#f2f2f7",
+    "textMuted": "#8e8e93",
+    "border": "#2c2c30",
+    "accent": "#ec4141",
+    "accentForeground": "#ffffff"
   }
 }
