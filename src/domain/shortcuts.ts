@@ -189,9 +189,12 @@ export function readShortcuts(raw: string | null, mac = false, desktop = false, 
     const next = {...defaults}
     for (const {id} of shortcutActions) {
       const key = value.bindings[id]
+      if (key === undefined) continue
       if (key === null) next[id] = null
       else if (isStoredShortcut(key)) {
         next[id] = {code: key.code, ctrl: key.ctrl, meta: key.meta, alt: key.alt, shift: key.shift}
+      } else {
+        return safeFallback
       }
     }
     // Add the new action without stealing a pre-existing user combination.

@@ -230,6 +230,11 @@ test('shortcut migration distinguishes fresh install, legacy upgrade, corrupt JS
   const corrupt = makeStore([['bilimusic-shortcuts-v1', '{broken-json']])
   assert.equal(corrupt.store.getState().globalEnabled, false)
   assert.ok(Object.values(corrupt.store.getState().bindings).every(v => v === null))
+
+  // 6. Partially corrupt entry inside valid JSON: falls back cleanly to empty bindings
+  const partialCorrupt = makeStore([['bilimusic-shortcuts-v1', JSON.stringify({version: 1, bindings: {next: {code: 'InvalidCode', ctrl: 'bad'}}})]])
+  assert.equal(partialCorrupt.store.getState().globalEnabled, false)
+  assert.ok(Object.values(partialCorrupt.store.getState().bindings).every(v => v === null))
 })
 test('Space interception is on by default, persists its opt-out and follows storage changes', () => {
   const saved = new Map(),
