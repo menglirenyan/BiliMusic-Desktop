@@ -34,5 +34,13 @@
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
-  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
+  ; Preserve autostart during in-place upgrades ($UpdateMode == 1), and on real
+  ; uninstall only remove the Run entry if it points to this installation's binary.
+  ${If} $UpdateMode != 1
+    ReadRegStr $R7 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
+    ${If} $R7 == '"$INSTDIR\${MAINBINARYNAME}.exe"'
+    ${OrIf} $R7 == '"$INSTDIR\${MAINBINARYNAME}.exe" --minimized'
+      DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
+    ${EndIf}
+  ${EndIf}
 !macroend

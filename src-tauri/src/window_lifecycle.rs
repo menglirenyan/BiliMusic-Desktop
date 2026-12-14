@@ -41,18 +41,29 @@ pub fn window_close_to_tray(app: tauri::AppHandle, enabled: Option<bool>) -> Res
 #[cfg_attr(all(test, desktop), specta::specta)]
 pub fn window_start_minimized(app: tauri::AppHandle, enabled: Option<bool>) -> Result<bool, String> {
     let store = app.store("settings.json").map_err(|e| e.to_string())?;
-    if let Some(enabled) = enabled {
-        store.set("startMinimizedToTray", serde_json::json!(enabled));
-        store.save().map_err(|e| e.to_string())?;
-        #[cfg(target_os = "windows")]
-        if windows_autostart::is_enabled().unwrap_or(false) {
-            let _ = windows_autostart::set_enabled(true, enabled);
-        }
-    }
-    Ok(store
+    let previous = store
         .get("startMinimizedToTray")
         .and_then(|v| v.as_bool())
-        .unwrap_or(false))
+        .unwrap_or(false);
+    if let Some(enabled) = enabled {
+        #[cfg(target_os = "windows")]
+        let synced_autostart = if windows_autostart::is_enabled()? {
+            windows_autostart::set_enabled(true, enabled)?;
+            true
+        } else {
+            false
+        };
+        store.set("startMinimizedToTray", serde_json::json!(enabled));
+        if let Err(err) = store.save() {
+            #[cfg(target_os = "windows")]
+            if synced_autostart {
+                let _ = windows_autostart::set_enabled(true, previous);
+            }
+            return Err(err.to_string());
+        }
+        return Ok(enabled);
+    }
+    Ok(previous)
 }
 
 #[tauri::command]
@@ -84,21 +95,58 @@ fn format_autostart_command(exe_path: &str, silent: bool) -> String {
     }
 }
 
+#[cfg(any(target_os = "windows", test))]
+fn extract_command_executable(command: &str) -> Option<&str> {
+    let trimmed = command.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if let Some(rest) = trimmed.strip_prefix('"') {
+        let end = rest.find('"')?;
+        let exe = rest[..end].trim();
+        return (!exe.is_empty()).then_some(exe);
+    }
+    let exe = trimmed.split_whitespace().next()?;
+    (!exe.is_empty()).then_some(exe)
+}
+
+#[cfg(any(target_os = "windows", test))]
+fn normalize_windows_exe_path(path: &str) -> String {
+    let stripped = path.trim().strip_prefix(r"\\?\").unwrap_or(path.trim());
+    stripped.replace('/', r"\")
+}
+
+#[cfg(any(target_os = "windows", test))]
+fn autostart_matches_exe(command: &str, current_exe: &str) -> bool {
+    let Some(target) = extract_command_executable(command) else {
+        return false;
+    };
+    normalize_windows_exe_path(target).eq_ignore_ascii_case(&normalize_windows_exe_path(current_exe))
+}
+
 #[cfg(target_os = "windows")]
 mod windows_autostart {
-    use super::{AUTOSTART_VALUE_NAME, format_autostart_command};
+    use super::{AUTOSTART_VALUE_NAME, autostart_matches_exe, format_autostart_command};
     use std::io::ErrorKind;
     use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 
     const RUN_KEY_PATH: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+
+    fn current_exe_string() -> Result<String, String> {
+        let exe = std::env::current_exe().map_err(|err| format!("获取应用路径失败：{err}"))?;
+        exe.to_str()
+            .map(ToOwned::to_owned)
+            .ok_or_else(|| "应用路径包含无法编码的字符".to_owned())
+    }
 
     pub fn is_enabled() -> Result<bool, String> {
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
         let Ok(run_key) = hkcu.open_subkey(RUN_KEY_PATH) else {
             return Ok(false);
         };
+        let exe_str = current_exe_string()?;
         match run_key.get_value::<String, _>(AUTOSTART_VALUE_NAME) {
-            Ok(value) => Ok(!value.trim().is_empty()),
+            Ok(value) => Ok(autostart_matches_exe(&value, &exe_str)),
             Err(err) if err.kind() == ErrorKind::NotFound => Ok(false),
             Err(err) => Err(format!("读取开机自启设置失败：{err}")),
         }
@@ -109,21 +157,24 @@ mod windows_autostart {
         let (run_key, _) = hkcu
             .create_subkey(RUN_KEY_PATH)
             .map_err(|err| format!("打开系统自启注册表失败：{err}"))?;
+        let exe_str = current_exe_string()?;
         if enabled {
-            let exe = std::env::current_exe()
-                .map_err(|err| format!("获取应用路径失败：{err}"))?;
-            let exe_str = exe
-                .to_str()
-                .ok_or_else(|| "应用路径包含无法编码的字符".to_owned())?;
-            let cmd = format_autostart_command(exe_str, silent);
+            let cmd = format_autostart_command(&exe_str, silent);
             run_key
                 .set_value(AUTOSTART_VALUE_NAME, &cmd)
                 .map_err(|err| format!("写入开机自启失败：{err}"))?;
         } else {
-            match run_key.delete_value(AUTOSTART_VALUE_NAME) {
-                Ok(()) => {}
+            match run_key.get_value::<String, _>(AUTOSTART_VALUE_NAME) {
+                Ok(existing) if autostart_matches_exe(&existing, &exe_str) => {
+                    match run_key.delete_value(AUTOSTART_VALUE_NAME) {
+                        Ok(()) => {}
+                        Err(err) if err.kind() == ErrorKind::NotFound => {}
+                        Err(err) => return Err(format!("关闭开机自启失败：{err}")),
+                    }
+                }
+                Ok(_) => {}
                 Err(err) if err.kind() == ErrorKind::NotFound => {}
-                Err(err) => return Err(format!("关闭开机自启失败：{err}")),
+                Err(err) => return Err(format!("读取开机自启设置失败：{err}")),
             }
         }
         Ok(())
@@ -248,5 +299,28 @@ mod tests {
             format_autostart_command(r"C:\Program Files\BiliMusic\bilimusic-desktop.exe", true),
             r#""C:\Program Files\BiliMusic\bilimusic-desktop.exe" --minimized"#
         );
+    }
+
+    #[test]
+    fn autostart_matcher_validates_current_executable_and_ignores_other_instances() {
+        let current = r"E:\Download\BiliMusic\bilimusic-desktop.exe";
+        assert!(autostart_matches_exe(
+            r#""E:\Download\BiliMusic\bilimusic-desktop.exe""#,
+            current
+        ));
+        assert!(autostart_matches_exe(
+            r#""e:\download\bilimusic\bilimusic-desktop.exe" --minimized"#,
+            current
+        ));
+        assert!(autostart_matches_exe(
+            r#""E:/Download/BiliMusic/bilimusic-desktop.exe" --minimized"#,
+            r"\\?\E:\Download\BiliMusic\bilimusic-desktop.exe"
+        ));
+        assert!(!autostart_matches_exe(
+            r#""D:\Other\BiliMusic\bilimusic-desktop.exe" --minimized"#,
+            current
+        ));
+        assert!(!autostart_matches_exe("", current));
+        assert!(!autostart_matches_exe(r#""unclosed"#, current));
     }
 }
