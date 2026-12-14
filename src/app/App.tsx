@@ -916,7 +916,19 @@ export function App() {
       progress: <PlayerProgress chapters={detailDock ? chapters.items : undefined} endControl={phoneChapters ? <ChapterTrigger model={chapters} variant="time" /> : undefined} />,
       lyrics: <DockFloatingLyricsButton />,
       volume: <DockVolume />,
-      queue: <DockQueueButton buttonRef={(isMobile ? !compactPlayer || expanded === lyricsOpen : immersiveDesktop === desktopLyrics) ? queueTrigger : undefined} queueOpen={queueOpen} showCount={playerLayout.options?.showQueueCount} onToggle={toggleQueue} />,
+      queue: (
+        <DockQueueButton
+          buttonRef={(isMobile ? !compactPlayer || expanded === lyricsOpen : immersiveDesktop === desktopLyrics) ? queueTrigger : undefined}
+          icon={
+            <ThemeControlIcon slot="queue">
+              <ListMusic size={18} />
+            </ThemeControlIcon>
+          }
+          queueOpen={queueOpen}
+          showCount={playerLayout.options?.showQueueCount}
+          onToggle={toggleQueue}
+        />
+      ),
       extensions: !isMobile && current ? <ExtensionCommands placement="player.toolbar" getSelection={() => ({tracks: [current]})} /> : null
     }
     return (

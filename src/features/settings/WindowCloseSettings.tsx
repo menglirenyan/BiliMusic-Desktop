@@ -18,6 +18,7 @@ export function WindowCloseSettings() {
         setEnabled(closeToTray)
         setStartMinimized(silentStart)
         setAutostart(launchAtLogin)
+        return undefined
       })
       .catch(e => setError(commandErrorMessage(e)))
       .finally(() => setBusy(false))
