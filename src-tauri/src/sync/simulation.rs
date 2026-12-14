@@ -87,14 +87,39 @@ impl Drop for Profile {
         }
     }
 }
+fn sim_sync_timeout() -> Duration {
+    let secs = std::env::var("BILIMUSIC_SYNC_SIM_TIMEOUT_SECS")
+        .ok()
+        .and_then(|value| value.parse::<u64>().ok())
+        .filter(|&value| (1..=120).contains(&value))
+        .unwrap_or(5);
+    Duration::from_secs(secs)
+}
+
+async fn sync_with_context(
+    p: &Profile,
+    cfg: &Config,
+    secret: &Secret,
+    context: &str,
+) -> super::Outcome {
+    let budget = sim_sync_timeout();
+    let started = std::time::Instant::now();
+    match tokio::time::timeout(budget, engine::sync(&p.0, cfg, secret, None, false)).await {
+        Ok(result) => result.unwrap_or_else(|err| {
+            panic!(
+                "sync error ({context}, elapsed={:?}): {err}",
+                started.elapsed()
+            )
+        }),
+        Err(elapsed) => panic!(
+            "sync stalled ({context}, budget={budget:?}, elapsed={:?}): {elapsed:?}",
+            started.elapsed()
+        ),
+    }
+}
+
 async fn sync(p: &Profile, cfg: &Config, secret: &Secret) -> super::Outcome {
-    tokio::time::timeout(
-        Duration::from_secs(5),
-        engine::sync(&p.0, cfg, secret, None, false),
-    )
-    .await
-    .expect("sync stalled")
-    .unwrap()
+    sync_with_context(p, cfg, secret, "default").await
 }
 
 #[tokio::test]
@@ -1667,11 +1692,17 @@ async fn quota_exhaustion_at_every_bootstrap_boundary_resumes_without_losing_off
             "denials must issue no HTTP"
         );
         budget.elapse_window();
-        for _ in 0..2 {
-            request_budget::scoped(budget.clone(), sync(&a, &cfg, &secret)).await;
+        for round in 0..2 {
+            let phase = format!("cutoff={cutoff} recovery_round={round} stage=writer_recovery");
+            request_budget::scoped(
+                budget.clone(),
+                sync_with_context(&a, &cfg, &secret, &phase),
+            )
+            .await;
         }
         let b = Profile::new(&cfg);
-        sync(&b, &cfg, &secret).await;
+        let verify_phase = format!("cutoff={cutoff} stage=cold_receiver_verify");
+        sync_with_context(&b, &cfg, &secret, &verify_phase).await;
         assert_eq!(a.snapshot(&cfg), b.snapshot(&cfg), "cutoff={cutoff}");
         assert_eq!(
             b.snapshot(&cfg).records[&format!("playlist:{LIST}")].fields["name"],
