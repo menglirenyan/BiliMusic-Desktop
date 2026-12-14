@@ -205,6 +205,11 @@ pub fn run() {
                 .is_ok();
             #[cfg(desktop)]
             window_lifecycle::apply_startup_visibility(app.handle(), tray_ok);
+            #[cfg(desktop)]
+            if tray_ok {
+                diagnostics.startup_step(Step::NativeReady, Outcome::Succeeded);
+            }
+            #[cfg(not(desktop))]
             diagnostics.startup_step(Step::NativeReady, Outcome::Succeeded);
             diagnostics.startup_step(Step::WebviewReady, Outcome::Started);
             #[cfg(target_os = "windows")]

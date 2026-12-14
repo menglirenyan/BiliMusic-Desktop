@@ -58,9 +58,14 @@ pub fn window_start_minimized(
         };
         store.set("startMinimizedToTray", serde_json::json!(enabled));
         if let Err(err) = store.save() {
+            store.set("startMinimizedToTray", serde_json::json!(previous));
             #[cfg(target_os = "windows")]
             if synced_autostart {
-                let _ = windows_autostart::set_enabled(true, previous);
+                if let Err(rollback_err) = windows_autostart::set_enabled(true, previous) {
+                    return Err(format!(
+                        "保存静默启动设置失败：{err}；回滚开机自启失败：{rollback_err}"
+                    ));
+                }
             }
             return Err(err.to_string());
         }
@@ -145,8 +150,10 @@ mod windows_autostart {
 
     pub fn is_enabled() -> Result<bool, String> {
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-        let Ok(run_key) = hkcu.open_subkey(RUN_KEY_PATH) else {
-            return Ok(false);
+        let run_key = match hkcu.open_subkey(RUN_KEY_PATH) {
+            Ok(key) => key,
+            Err(err) if err.kind() == ErrorKind::NotFound => return Ok(false),
+            Err(err) => return Err(format!("读取开机自启注册表失败：{err}")),
         };
         let exe_str = current_exe_string()?;
         match run_key.get_value::<String, _>(AUTOSTART_VALUE_NAME) {
