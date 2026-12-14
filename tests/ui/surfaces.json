@@ -661,12 +661,15 @@
       "src/features/player/QueueList.tsx": "overlay",
       "src/features/player/SleepTimer.tsx": "overlay",
       "src/features/player/TrackTrimDialog.tsx": "overlay",
-      "src/features/player/useMobilePlayerSurface.ts": "dynamic"
+      "src/features/player/useMobilePlayerSurface.ts": "dynamic",
+      "src/extensions/player-layouts/DockFloatingLyricsButton.tsx": "component",
+      "src/extensions/player-layouts/netease.css": "styles"
     },
     "behavior": "播放进度和音量保留连续拖动，队列按播放会话更新",
     "regression": [
       "tests/window-shortcuts.test.mjs",
-      "tests/player-control-races.test.mjs"
+      "tests/player-control-races.test.mjs",
+      "tests/player-layouts.test.mjs"
     ]
   },
   {
@@ -866,6 +869,7 @@
       "src/features/settings/TextSizeSettings.tsx": "component",
       "src/features/settings/ListDividerSettings.tsx": "component",
       "src/features/settings/ThemeSettings.tsx": "component",
+      "src/extensions/player-layouts/PlayerLayoutSettings.tsx": "component",
       "src/features/settings/UpdateSettings.tsx": "overlay",
       "src/features/settings/WidgetSettings.tsx": "component",
       "src/features/settings/WindowCloseSettings.tsx": "component",

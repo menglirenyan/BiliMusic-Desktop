@@ -1,4 +1,5 @@
 import {create} from 'zustand'
+import {isMobile} from '../../services/platform'
 import {getPlayerColorPreset, getPlayerLayout} from './registry'
 
 const layoutKey = 'bilimusic-player-layout-v1'
@@ -23,6 +24,11 @@ function readColorPreset(): string {
 export function applyPlayerLayoutAttributes(layoutId: string, colorPresetId: string): void {
   if (typeof document === 'undefined') return
   const root = document.documentElement
+  if (isMobile) {
+    delete root.dataset.playerLayout
+    delete root.dataset.playerColorPreset
+    return
+  }
   root.dataset.playerLayout = getPlayerLayout(layoutId).id
   root.dataset.playerColorPreset = getPlayerColorPreset(colorPresetId).id
 }
