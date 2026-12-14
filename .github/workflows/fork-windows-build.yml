@@ -41,15 +41,15 @@ jobs:
         run: npm run check:release
       - name: Run Rust formatting check
         run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
-      - name: Run Rust unit tests (core)
+      - name: "Run Rust unit tests (core)"
         env:
           RUST_TEST_THREADS: '2'
-        run: npm run test:rust -- -- --skip sync::simulation::
-      - name: Run Rust unit tests (sync::simulation serial)
+        run: "npm run test:rust -- -- --skip sync::simulation::"
+      - name: "Run Rust unit tests (sync::simulation serial)"
         env:
           RUST_TEST_THREADS: '1'
           BILIMUSIC_SYNC_SIM_TIMEOUT_SECS: '15'
-        run: npm run test:rust -- sync::simulation:: -- --test-threads=1
+        run: "npm run test:rust -- sync::simulation:: -- --test-threads=1"
       - name: Check IPC command bindings
         run: npm run bindings:check
       - name: Run Rust Clippy lint
